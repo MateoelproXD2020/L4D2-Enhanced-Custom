@@ -2701,3 +2701,21 @@ html.l4d2c-blur-streams body :is(.broad, .broadcasts) :is(.newlook, .search, .qu
   overflow: visible !important;
 }
 .l4d2-avatar-dropdown { z-index: 1001 !important; }
+
+.l4d2c-hidden-section { display: none !important; }
+.l4d2c-gear, .l4d2c-settings button {
+  cursor: pointer; padding: 6px 10px; border-radius: 9px; font-size: 12px; color: #fff;
+  background: #17111f; border: 1px solid var(--l4d2-accent1, #ff2a85);
+}
+.l4d2c-gear { position: fixed; right: 12px; bottom: 52px; z-index: 9999; }
+.l4d2c-settings {
+  position: fixed; right: 12px; bottom: 92px; z-index: 10000; width: 290px; max-height: 70vh; overflow-y: auto;
+  padding: 12px; border-radius: 14px; font-size: 13px; color: #fff; background: #17111f;
+  border: 1px solid var(--l4d2-accent1, #ff2a85); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+.l4d2c-settings h4 { margin: 10px 0 6px; font-size: 13px; }
+.l4d2c-settings > label { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+.l4d2c-set-row { display: flex; align-items: center; gap: 4px; margin-bottom: 4px; }
+.l4d2c-set-row label { flex: 1; }
+.l4d2c-settings button { margin: 2px 4px 2px 0; }
+.l4d2c-settings button:disabled { opacity: 0.35; cursor: default; }

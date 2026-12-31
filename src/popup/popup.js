@@ -989,7 +989,7 @@ document.addEventListener("DOMContentLoaded", () => {
     "themePreset", "themeColors", "savedThemes", "customFont", "customLogoUrl",
     "customBannerUrl", "customBannerTitle", "customBannerBadge", "customHeaderTag",
     "customWelcomeDesc", "customWallpaperUrl", "wallpaperPlaylist", "wallpaperOpacity",
-    "panelBlur", "panelBlurAlpha", "panelBlurOff", "neonGlow", "snowParticles", "customReadySoundUrl",
+    "panelBlur", "panelBlurAlpha", "panelBlurOff", "pageLayout", "neonGlow", "snowParticles", "customReadySoundUrl",
     "customAlertSoundUrl", "customGifAvatar",
   ];
   const status = document.getElementById("theme-file-status");

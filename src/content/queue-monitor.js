@@ -202,7 +202,7 @@
 
     let panel = document.getElementById(PANEL_ID);
     if (panel) {
-      if (panel.previousElementSibling !== playerPanel) {
+      if (!document.documentElement.dataset.l4d2cLayout && panel.previousElementSibling !== playerPanel) {
         playerPanel.parentNode.insertBefore(panel, playerPanel.nextSibling);
       }
       return panel;

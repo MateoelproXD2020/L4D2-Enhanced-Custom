@@ -52,7 +52,8 @@
         "src/content/main.js",
         "src/content/gif-avatar.js",
         "src/content/panel-blur.js",
-        "src/content/player-info.js"
+        "src/content/player-info.js",
+        "src/content/page-settings.js"
       ],
       "run_at": "document_end"
     }
