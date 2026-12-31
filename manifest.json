@@ -1,0 +1,76 @@
+{
+  "manifest_version": 3,
+  "name": "L4D2Center-Custom",
+  "version": "3.6.0",
+  "description": "Tema completo, Cola en vivo, Match History desde L4D2Center, AutoReady, Lista Avoid y utilidades para L4D2Center.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": [
+    "storage",
+    "unlimitedStorage",
+    "alarms",
+    "scripting",
+    "nativeMessaging",
+    "notifications"
+  ],
+  "host_permissions": [
+    "https://l4d2center.com/*",
+    "https://api.l4d2center.com/*",
+    "https://api.github.com/*",
+    "http://localhost/*"
+  ],
+  "background": {
+    "service_worker": "src/background/service-worker.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://l4d2center.com/*"
+      ],
+      "css": [
+        "src/content/styles.css"
+      ],
+      "js": [
+        "src/content/theme-boot.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://l4d2center.com/*"
+      ],
+      "js": [
+        "src/shared/protobuf.js",
+        "src/content/api.js",
+        "src/content/sidebar.js",
+        "src/content/personal-panel.js",
+        "src/content/queue-monitor.js",
+        "src/content/match-history.js",
+        "src/content/main.js",
+        "src/content/gif-avatar.js",
+        "src/content/panel-blur.js",
+        "src/content/player-info.js"
+      ],
+      "run_at": "document_end"
+    }
+  ],
+  "action": {
+    "default_popup": "src/popup/popup.html",
+    "default_title": "L4D2Center Enhanced Custom"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "icons/shotgun-logo.png",
+        "icons/icon48.png",
+        "icons/icon128.png"
+      ],
+      "matches": [
+        "https://l4d2center.com/*"
+      ]
+    }
+  ]
+}

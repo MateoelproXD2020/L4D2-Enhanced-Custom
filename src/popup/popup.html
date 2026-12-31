@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>L4D2Center Enhanced Custom</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="container">
+      <header class="header">
+        <div class="brand">
+          <img src="../../icons/icon48.png" alt="Logo" class="logo" />
+          <div>
+            <div class="title">L4D2Center Custom</div>
+            <div class="subtitle" id="version-badge">v3.0.0</div>
+          </div>
+        </div>
+        <div class="lang-switch" role="group" aria-label="Idioma">
+          <button type="button" class="lang-btn" data-lang="es">ES</button>
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+        </div>
+      </header>
+
+      <div class="card clickable" id="update-banner" style="display:none;border-color:var(--accent);margin-bottom:10px;">
+        <div class="card-info">
+          <div class="setting-label" id="update-banner-text">¡Nueva actualización disponible!</div>
+          <div class="setting-desc">Haz clic para descargar en GitHub</div>
+        </div>
+        <span class="badge-pill">Descargar</span>
+      </div>
+
+      <div class="section-header" data-i18n="info">Información</div>
+      <div class="card clickable" id="copy-ext-id-card" title="Copiar ID">
+        <div class="card-info">
+          <div class="setting-label" data-i18n="extensionId">ID de Extensión</div>
+          <div class="setting-desc mono" id="ext-id-text">...</div>
+        </div>
+        <span class="badge-pill" id="ext-id-copied" data-i18n="copy">Copiar</span>
+      </div>
+
+      <div class="section-header" data-i18n="features">Funciones</div>
+      <div class="stack">
+        <label class="card switch-row">
+          <div class="card-info">
+            <div class="setting-label" data-i18n="customTheme">Tema completo</div>
+            <div class="setting-desc" data-i18n="customThemeDesc">Aplica tema y rediseño a todo l4d2center.com</div>
+          </div>
+          <span class="switch">
+            <input type="checkbox" id="toggle-customTheme" />
+            <span class="slider"></span>
+          </span>
+        </label>
+
+        <label class="card switch-row">
+          <div class="card-info">
+            <div class="setting-label" data-i18n="showSidebar">Barra lateral</div>
+            <div class="setting-desc" data-i18n="showSidebarDesc">Menú desplegable lateral (tecla [)</div>
+          </div>
+          <span class="switch">
+            <input type="checkbox" id="toggle-showSidebar" />
+            <span class="slider"></span>
+          </span>
+        </label>
+
+        <label class="card switch-row">
+          <div class="card-info">
+            <div class="setting-label" data-i18n="hideTopNav">Ocultar menú superior</div>
+            <div class="setting-desc" data-i18n="hideTopNavDesc">Deja solo los links en la barra lateral</div>
+          </div>
+          <span class="switch">
+            <input type="checkbox" id="toggle-hideTopNav" />
+            <span class="slider"></span>
+          </span>
+        </label>
+
+        <label class="card switch-row">
+          <div class="card-info">
+            <div class="setting-label" data-i18n="autoReady">Auto Ready</div>
+            <div class="setting-desc" data-i18n="autoReadyDesc">Hace clic automático en "Ready Up"</div>
+          </div>
+          <span class="switch">
+            <input type="checkbox" id="toggle-autoReady" />
+            <span class="slider"></span>
+          </span>
+        </label>
+
+        <label class="card switch-row">
+          <div class="card-info">
+            <div class="setting-label" data-i18n="streamerMode">Modo Streamer</div>
+            <div class="setting-desc" data-i18n="streamerModeDesc">Difumina códigos de party</div>
+          </div>
+          <span class="switch">
+            <input type="checkbox" id="toggle-streamerMode" />
+            <span class="slider"></span>
+          </span>
+        </label>
+
+        <label class="card switch-row">
+          <div class="card-info">
+            <div class="setting-label" data-i18n="enforceMaxVolume">Volumen Ready 100%</div>
+            <div class="setting-desc" data-i18n="enforceMaxVolumeDesc">Mantiene al máximo el volumen de alerta</div>
+          </div>
+          <span class="switch">
+            <input type="checkbox" id="toggle-enforceMaxVolume" />
+            <span class="slider"></span>
+          </span>
+        </label>
+
+        <label class="card switch-row">
+          <div class="card-info">
+            <div class="setting-label" data-i18n="compactMode">Modo compacto</div>
+            <div class="setting-desc" data-i18n="compactModeDesc">Oculta Online Broadcasts y el pie de página</div>
+          </div>
+          <span class="switch">
+            <input type="checkbox" id="toggle-compactMode" />
+            <span class="slider"></span>
+          </span>
+        </label>
+
+        <label class="card switch-row">
+          <div class="card-info">
+            <div class="setting-label" data-i18n="hideMmr">Modo Anti-Tilt (Ocultar MMR)</div>
+            <div class="setting-desc" data-i18n="hideMmrDesc">Difumina tu MMR y el de los demás</div>
+          </div>
+          <span class="switch">
+            <input type="checkbox" id="toggle-hideMmr" />
+            <span class="slider"></span>
+          </span>
+        </label>
+
+        <label class="card switch-row">
+          <div class="card-info">
+            <div class="setting-label" data-i18n="neonGlow">Borde Neón animado</div>
+            <div class="setting-desc" data-i18n="neonGlowDesc">Efecto neón en el banner Welcome y tu panel</div>
+          </div>
+          <span class="switch">
+            <input type="checkbox" id="toggle-neonGlow" />
+            <span class="slider"></span>
+          </span>
+        </label>
+
+        <label class="card switch-row">
+          <div class="card-info">
+            <div class="setting-label">Partículas animadas</div>
+            <div class="setting-desc">Nieve / partículas suaves sobre el fondo</div>
+          </div>
+          <span class="switch">
+            <input type="checkbox" id="toggle-snowParticles" />
+            <span class="slider"></span>
+          </span>
+        </label>
+      </div>
+
+      <div class="section-header" data-i18n="themePresets">Preajustes de tema</div>
+      <div class="presets-grid" id="theme-presets"></div>
+
+      <div class="card column-card" id="saved-themes-box" style="display: none">
+        <div class="sub-label" data-i18n="savedThemes">Mis temas guardados</div>
+        <div class="saved-chips" id="saved-themes-list"></div>
+      </div>
+
+      <div class="card column-card mt-8">
+        <div class="row-between">
+          <span class="sub-label" data-i18n="customColors">Colores personalizados</span>
+          <span class="status-tag" id="theme-status"></span>
+        </div>
+        <div class="color-grid" id="color-grid"></div>
+
+        <div class="inline-form" id="save-theme-box" style="display: none">
+          <input type="text" id="new-theme-name" placeholder="Nombre del tema..." />
+          <button type="button" class="btn-small btn-primary" id="confirm-save-theme">✓</button>
+          <button type="button" class="btn-small" id="cancel-save-theme">✕</button>
+        </div>
+
+        <div class="inline-form-col" id="import-theme-box" style="display: none">
+          <textarea id="import-theme-json" rows="2" placeholder="Pega el JSON aquí..."></textarea>
+          <div class="row-end">
+            <button type="button" class="btn-small" id="cancel-import-theme" data-i18n="cancel">Cancelar</button>
+            <button type="button" class="btn-small btn-primary" id="confirm-import-theme" data-i18n="applyJson">Aplicar JSON</button>
+          </div>
+        </div>
+
+        <div class="btn-row" id="theme-action-buttons">
+          <button type="button" class="btn-outline" id="btn-show-save" data-i18n="saveTheme">Guardar</button>
+          <button type="button" class="btn-outline" id="btn-export-theme" data-i18n="exportTheme">Exportar</button>
+          <button type="button" class="btn-outline" id="btn-show-import" data-i18n="importTheme">Importar</button>
+        </div>
+      </div>
+
+      <div class="section-header" data-i18n="brandSection">Logo y Banner</div>
+      <div class="card column-card">
+        <div class="row-between">
+          <span class="sub-label" data-i18n="customLogoLabel">Icono de L4D2Center</span>
+          <span class="status-tag" id="brand-status"></span>
+        </div>
+        <div class="path-group">
+          <input type="text" id="brand-logo-url" placeholder="URL de imagen o sube un archivo..." />
+          <input type="file" id="brand-logo-file" accept="image/*" hidden />
+          <button type="button" class="btn-small" id="btn-upload-logo" title="Subir imagen">📁</button>
+        </div>
+
+        <span class="sub-label mt-6" data-i18n="customBannerLabel">Imagen o video de fondo (Banner Welcome)</span>
+        <div class="path-group">
+          <input type="text" id="brand-banner-url" placeholder="URL de imagen/video (.mp4) o sube..." />
+          <input type="file" id="brand-banner-file" accept="image/*,video/mp4,video/webm,video/ogg" hidden />
+          <button type="button" class="btn-small" id="btn-upload-banner" title="Subir imagen o video">🖼️</button>
+        </div>
+
+        <div class="brand-text-grid">
+          <input type="text" id="brand-title" placeholder="L4D2 CENTER" maxlength="32" />
+          <input type="text" id="brand-badge" placeholder="COMPETITIVE HUB" maxlength="28" />
+        </div>
+        <input type="text" id="brand-header-tag" class="mt-6" placeholder="Etiqueta arriba (ej: CUSTOM)" maxlength="16" />
+        <textarea id="brand-welcome-desc" class="mt-6" rows="2" placeholder="Texto del panel Welcome (opcional)..."></textarea>
+
+        <span class="sub-label mt-6">Fuente de texto de la página</span>
+        <select id="brand-custom-font">
+          <option value="">Por defecto (L4D2Center)</option>
+          <option value="'Inter', 'Segoe UI', sans-serif">Inter / Moderna</option>
+          <option value="'Rubik', sans-serif">Rubik</option>
+          <option value="'Montserrat', sans-serif">Montserrat</option>
+          <option value="'Poppins', sans-serif">Poppins</option>
+          <option value="'JetBrains Mono', monospace">JetBrains Mono (Código)</option>
+          <option value="'Impact', sans-serif">Impact (Gruesa)</option>
+        </select>
+
+        <span class="sub-label mt-6" data-i18n="customWallpaperLabel">Wallpaper de página (Imagen o video)</span>
+        <div class="path-group">
+          <input type="text" id="brand-wallpaper-url" placeholder="URL de imagen/video (.mp4) o sube..." />
+          <input type="file" id="brand-wallpaper-file" accept="image/*,video/mp4,video/webm,video/ogg" hidden />
+          <button type="button" class="btn-small" id="btn-upload-wallpaper" title="Subir wallpaper">🌌</button>
+        </div>
+
+        <div class="row-between mt-6">
+          <span class="sub-label" data-i18n="wallpaperOpacityLabel">Opacidad de paneles (Wallpaper)</span>
+          <span class="status-tag" id="wallpaper-opacity-val">62%</span>
+        </div>
+        <input type="range" id="brand-wallpaper-opacity" min="15" max="92" value="62" />
+
+        <span class="sub-label mt-6" data-i18n="readySoundLabel">Sonido Match Found / Ready Up</span>
+        <div class="path-group">
+          <input type="text" id="brand-ready-sound-url" placeholder="URL de audio (.mp3/.wav) o sube..." />
+          <input type="file" id="brand-ready-sound-file" accept="audio/*" hidden />
+          <button type="button" class="btn-small" id="btn-upload-sound" title="Subir audio">🔊</button>
+        </div>
+
+        <span class="sub-label mt-6">Sonido Alerta Avoid / Favorito</span>
+        <div class="path-group">
+          <input type="text" id="brand-alert-sound-url" placeholder="URL de audio (.mp3/.wav)..." />
+        </div>
+
+        <span class="sub-label mt-6">Rotación de Wallpapers (1 URL por línea)</span>
+        <textarea id="brand-wallpaper-playlist" rows="2" placeholder="Pega varias URLs de imagen/video, una por línea..."></textarea>
+
+        <div class="btn-row">
+          <button type="button" class="btn-small btn-primary" id="btn-save-brand" data-i18n="save">Guardar</button>
+          <button type="button" class="btn-small" id="btn-reset-brand" data-i18n="reset">Restablecer</button>
+        </div>
+      </div>
+
+      <div class="section-header" data-i18n="avoidList">Lista de Avoids</div>
+      <div class="card column-card">
+        <div class="row-between">
+          <span class="sub-label"><span data-i18n="avoidCount">Jugadores bloqueados:</span> <strong id="avoid-count">0</strong></span>
+          <span class="status-tag" id="avoid-status"></span>
+        </div>
+        <form class="avoid-form" id="avoid-form">
+          <input type="text" id="avoid-steamid" placeholder="SteamID64 (7656119...)" />
+          <input type="text" id="avoid-nick" placeholder="Apodo" />
+          <button type="submit" class="btn-small btn-danger">+</button>
+        </form>
+        <div class="avoid-list" id="avoid-list"></div>
+        <div class="btn-row mt-6">
+          <button type="button" class="btn-outline" id="btn-export-lists">Exportar listas</button>
+          <button type="button" class="btn-outline" id="btn-import-lists">Importar listas</button>
+        </div>
+        <div class="inline-form-col mt-6" id="import-lists-box" style="display: none">
+          <textarea id="import-lists-json" rows="2" placeholder="Pega el JSON de listas aquí..."></textarea>
+          <div class="row-end">
+            <button type="button" class="btn-small" id="cancel-import-lists">Cancelar</button>
+            <button type="button" class="btn-small btn-primary" id="confirm-import-lists">Aplicar</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-header">Tema completo</div>
+      <div class="card column-card">
+        <div class="btn-row">
+          <button type="button" class="btn-small btn-primary" id="btn-theme-export">Exportar tema</button>
+          <button type="button" class="btn-small" id="btn-theme-import">Importar tema</button>
+        </div>
+        <input type="file" id="theme-file" accept=".json,application/json" style="display:none" />
+        <div class="status-line" id="theme-file-status"></div>
+        <div class="note-text">Incluye colores, fuente, fondos, logo, sonidos, GIF y efectos. Importar reemplaza tu apariencia actual.</div>
+      </div>
+
+      <div class="section-header">Blur de paneles</div>
+      <div class="card column-card">
+        <div class="btn-row">
+          <button type="button" class="btn-small blur-preset" data-blur="0" data-alpha="55">Apagado</button>
+          <button type="button" class="btn-small blur-preset" data-blur="6" data-alpha="70">Suave</button>
+          <button type="button" class="btn-small blur-preset" data-blur="14" data-alpha="50">Cristal</button>
+          <button type="button" class="btn-small blur-preset" data-blur="24" data-alpha="35">Intenso</button>
+        </div>
+        <div class="note-text">Desenfoque: <span id="panel-blur-val">0px</span></div>
+        <input type="range" id="panel-blur" min="0" max="30" value="0" />
+        <div class="note-text">Opacidad del panel: <span id="panel-alpha-val">55%</span></div>
+        <input type="range" id="panel-alpha" min="10" max="95" value="55" />
+        <label><input type="checkbox" class="blur-section" value="chat" checked /> Chat global</label>
+        <label><input type="checkbox" class="blur-section" value="panel" checked /> Panel personal</label>
+        <label><input type="checkbox" class="blur-section" value="queue" checked /> Cola y Search for a Match</label>
+        <label><input type="checkbox" class="blur-section" value="players" checked /> Lista de jugadores</label>
+        <label><input type="checkbox" class="blur-section" value="streams" checked /> Streams</label>
+      </div>
+
+      <div class="section-header">Respaldo de ajustes</div>
+      <div class="card column-card">
+        <div class="btn-row">
+          <button type="button" class="btn-small btn-primary" id="btn-backup">Descargar respaldo</button>
+          <button type="button" class="btn-small" id="btn-restore">Restaurar</button>
+        </div>
+        <input type="file" id="restore-file" accept=".json,application/json" style="display:none" />
+        <div class="status-line" id="backup-status"></div>
+        <div class="note-text">No incluye archivos subidos (videos, GIF, imágenes o sonidos).</div>
+      </div>
+
+      <div class="section-header">Avatar GIF</div>
+      <div class="card column-card">
+        <img id="gif-avatar-preview" alt="" style="display:none;width:64px;height:64px;object-fit:cover;border-radius:8px" />
+        <div class="btn-row">
+          <button type="button" class="btn-small btn-primary" id="btn-upload-gif">Subir GIF</button>
+          <button type="button" class="btn-small" id="btn-remove-gif">Quitar</button>
+        </div>
+        <input type="file" id="gif-avatar-file" accept="image/gif" style="display:none" />
+        <div class="status-line" id="gif-avatar-status"></div>
+        <div class="note-text">Solo tú lo verás, en este navegador.</div>
+      </div>
+
+      <div class="section-header">Buscador rápido</div>
+      <div class="card column-card">
+        <div class="path-group">
+          <input type="text" id="quick-lookup-sid" placeholder="SteamID64 (7656119...)" />
+          <button type="button" class="btn-small btn-primary" id="btn-quick-profile">Perfil</button>
+        </div>
+      </div>
+
+      <div class="section-header" data-i18n="anticheat">Anticheat</div>
+      <div class="card column-card">
+        <div class="setting-label" data-i18n="anticheatPath">Ruta de Anticheat (.exe)</div>
+        <div class="path-group">
+          <input type="text" id="anticheat-path" placeholder="C:\ruta\a\l4d2c_anticheat.exe" />
+          <button type="button" class="btn-small" id="btn-browse-ac" title="Buscar .exe">📁</button>
+          <button type="button" class="btn-small btn-primary" id="btn-save-ac" data-i18n="save">Guardar</button>
+        </div>
+        <div class="status-line" id="ac-status"></div>
+        <div class="note-text" data-i18n="hostNote">
+          Ejecuta <strong>native_host/install_host.bat</strong> con el ID de extensión si deseas lanzar el .exe desde el navegador.
+        </div>
+      </div>
+    </div>
+    <script src="popup.js"></script>
+  </body>
+</html>
