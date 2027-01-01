@@ -195,7 +195,7 @@ async function checkGitHubUpdate() {
         await chrome.notifications.create(`gh_update_${Date.now()}`, {
           type: "basic",
           iconUrl: "icons/icon128.png",
-          title: "L4D2Center-Custom",
+          title: "L4D2Center Enhanced Custom",
           message: `¡He sacado nueva actualización! (v${latest}) Descárgala en GitHub.`,
           priority: 2,
         });
@@ -217,7 +217,7 @@ chrome.runtime.onInstalled.addListener(async (details) => {
       await chrome.notifications.create(`updated_${Date.now()}`, {
         type: "basic",
         iconUrl: "icons/icon128.png",
-        title: "L4D2Center-Custom",
+        title: "L4D2Center Enhanced Custom",
         message: `¡He sacado nueva actualización! Ya tienes la v${ver}.`,
         priority: 1,
       });

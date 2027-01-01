@@ -2719,3 +2719,183 @@ html.l4d2c-blur-streams body :is(.broad, .broadcasts) :is(.newlook, .search, .qu
 .l4d2c-set-row label { flex: 1; }
 .l4d2c-settings button { margin: 2px 4px 2px 0; }
 .l4d2c-settings button:disabled { opacity: 0.35; cursor: default; }
+
+html body .l4d2c-floating.l4d2c-floating:not(#_):not(#__) {
+  position: fixed !important; margin: 0 !important; z-index: 9000 !important; box-sizing: border-box !important;
+  left: var(--float-x) !important; top: var(--float-y) !important;
+  width: var(--float-w); height: var(--float-h); max-width: none !important; max-height: none !important;
+  min-width: 260px; min-height: 40px; overflow: auto !important;
+  box-shadow: none !important;
+}
+/* El chat flotante llena toda la ventana */
+html body .l4d2c-float-chat,
+html body .l4d2c-float-chat :has(.chat-content) {
+  display: flex !important; flex-direction: column !important;
+}
+html body .l4d2c-float-chat :has(.chat-content) {
+  flex: 1 1 0 !important; min-height: 0 !important; width: 100% !important; max-width: none !important;
+}
+html body .l4d2c-float-chat #globalchat {
+  display: flex !important; flex-direction: column !important; flex: 1 1 0 !important;
+  min-height: 0 !important; height: auto !important; max-height: none !important; width: 100% !important;
+}
+html body .l4d2c-float-chat .chat-content {
+  flex: 1 1 0 !important; min-height: 0 !important; height: auto !important; max-height: none !important;
+  width: 100% !important; max-width: none !important; box-sizing: border-box !important;
+  overflow-y: auto !important; background: transparent !important;
+}
+.l4d2c-drag-handle {
+  position: fixed; z-index: 9001; height: 30px; box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  cursor: grab; touch-action: none; user-select: none;
+  font-size: 11px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: #fff;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--l4d2-accent1, #ff2a85) 45%, #17111f), #17111f 70%);
+  border: 1px solid color-mix(in srgb, var(--l4d2-accent1, #ff2a85) 55%, transparent);
+  border-bottom: 0; border-radius: 14px 14px 0 0;
+}
+.l4d2c-drag-handle::before { content: "⠿"; font-size: 15px; opacity: 0.8; }
+.l4d2c-drag-handle:active { cursor: grabbing; }
+html body .l4d2c-floating.l4d2c-floating:not(#_):not(#__) { border-radius: 0 0 14px 14px !important; }
+html body .l4d2c-unclip.l4d2c-unclip:not(#_):not(#__) {
+  transform: none !important; filter: none !important; backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important; perspective: none !important; contain: none !important;
+  container-type: normal !important; will-change: auto !important; animation: none !important; z-index: auto !important;
+}
+
+/* Sin barras internas: la rueda del mouse sigue desplazando las listas */
+body *:not(textarea) { scrollbar-width: none !important; }
+body *:not(textarea)::-webkit-scrollbar { display: none !important; }
+
+html body .l4d2c-floating.l4d2c-locked:not(#_):not(#__) { resize: none; border-radius: 14px !important; }
+
+/* Chat flotante: mensajes a todo el alto, sin líneas cruzadas */
+html body .l4d2c-col.l4d2c-col:not(#_):not(#__) { display: flex !important; flex-direction: column !important; }
+html body .l4d2c-grow.l4d2c-grow:not(#_):not(#__) {
+  position: relative !important; inset: auto !important; flex: 1 1 0 !important; min-height: 0 !important;
+  height: auto !important; max-height: none !important; width: 100% !important; max-width: none !important;
+  box-sizing: border-box !important;
+}
+html body .l4d2c-scroll.l4d2c-scroll:not(#_):not(#__) { overflow-y: auto !important; }
+html body .l4d2c-static.l4d2c-static:not(#_):not(#__),
+html body .l4d2c-static.l4d2c-static:not(#_):not(#__) * { border-color: transparent !important; }
+html body .l4d2c-static.l4d2c-static:not(#_):not(#__) {
+  position: relative !important; inset: auto !important; transform: none !important; flex: 0 0 auto !important; width: 100% !important; max-width: none !important;
+  height: auto !important; margin-bottom: 8px !important; box-sizing: border-box !important;
+}
+html body .l4d2c-static:not(#_):not(#__)::before, html body .l4d2c-static:not(#_):not(#__)::after,
+html body .l4d2c-static:not(#_):not(#__) *::before, html body .l4d2c-static:not(#_):not(#__) *::after,
+html body .l4d2c-static:not(#_):not(#__) hr { border-color: transparent !important; box-shadow: none !important; }
+html body .l4d2c-empty.l4d2c-empty:not(#_):not(#__) {
+  border-color: transparent !important; box-shadow: none !important; background: transparent !important;
+}
+
+.l4d2c-drag-handle button {
+  position: absolute; right: 8px; width: 24px; height: 20px; cursor: pointer;
+  color: #fff; background: rgba(255, 255, 255, 0.12); border: 0; border-radius: 6px;
+}
+html body .l4d2c-alpha.l4d2c-alpha:not(#_):not(#__) {
+  background: color-mix(in srgb, var(--l4d2-panel-color, #17111f) var(--own-alpha), transparent) !important;
+}
+html body .l4d2c-alpha:not(#_):not(#__) :is(.newlook, .chat, .chat-content, .queue, .sign, .search, .card, #globalchat) {
+  background: transparent !important;
+}
+.l4d2c-mention { outline: 2px solid var(--l4d2-accent1, #ff2a85) !important; border-radius: 8px; }
+.l4d2c-msg-menu {
+  position: fixed; z-index: 2147483647; width: 280px; padding: 8px; border-radius: 12px; font-size: 12.5px;
+  color: #fff; background: #17111f; border: 1px solid var(--l4d2-accent1, #ff2a85);
+}
+.l4d2c-msg-menu button {
+  display: block; width: 100%; margin-bottom: 4px; padding: 6px; cursor: pointer; text-align: left;
+  color: #fff; background: rgba(255, 255, 255, 0.08); border: 0; border-radius: 8px;
+}
+.l4d2c-settings input[type="text"] { flex: 1; min-width: 0; color: #fff; background: #0e0a14; border: 1px solid #444; border-radius: 6px; padding: 4px; }
+
+html body .l4d2c-empty:not(#_):not(#__), html body .l4d2c-empty:not(#_):not(#__) > :not(.l4d2c-floating) {
+  border-color: transparent !important; box-shadow: none !important; outline: 0 !important;
+}
+html body hr.l4d2c-empty:not(#_):not(#__) { visibility: hidden !important; }
+html body .l4d2c-empty:not(#_):not(#__)::before, html body .l4d2c-empty:not(#_):not(#__)::after { display: none !important; }
+
+.l4d2c-dock { position: fixed; left: 12px; bottom: 12px; z-index: 10000; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.l4d2c-dock button {
+  cursor: pointer; padding: 7px 12px; border-radius: 9px; font-size: 12px; font-weight: 700; color: #fff;
+  background: #17111f; border: 1px solid var(--l4d2-accent1, #ff2a85);
+}
+
+/* Nada debe convertir a un ancestro en referencia de los paneles fijos */
+html.l4d2c-unclip:not(#_):not(#__), html body.l4d2c-unclip:not(#_):not(#__),
+html body .l4d2c-unclip:not(#_):not(#__) {
+  transform: none !important; translate: none !important; rotate: none !important; scale: none !important;
+  filter: none !important; backdrop-filter: none !important; perspective: none !important;
+  contain: none !important; content-visibility: visible !important; will-change: auto !important;
+}
+
+/* Los paneles movidos quedan anclados a la página y se desplazan con ella */
+html body .l4d2c-floating.l4d2c-floating:not(#_):not(#__) { position: absolute !important; }
+html body .l4d2c-drag-handle { position: absolute; }
+html body .l4d2c-unclip:not(#_):not(#__) { overflow: visible !important; }
+
+.l4d2c-ghost { visibility: hidden; pointer-events: none; box-sizing: border-box; max-width: 100%; }
+
+/* Sin franjas translúcidas en los contenedores que quedan vacíos */
+html body .l4d2c-empty:not(#_):not(#__), html body .l4d2c-empty:not(#_):not(#__) > :not(.l4d2c-floating) {
+  background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+}
+/* El contenido acompaña al tamaño del panel */
+html body .l4d2c-floating:not(#_):not(#__) > * { max-width: 100% !important; box-sizing: border-box !important; }
+html body .l4d2c-sized:not(.l4d2c-float-chat):not(#_):not(#__) > :only-child {
+  height: 100% !important; width: 100% !important; max-height: none !important; overflow: auto !important;
+}
+.l4d2c-grip { position: absolute; z-index: 9002; touch-action: none; border-radius: 6px; }
+.l4d2c-grip-e, .l4d2c-grip-w { cursor: ew-resize; }
+.l4d2c-grip-s { cursor: ns-resize; }
+.l4d2c-grip-se { cursor: nwse-resize; }
+.l4d2c-grip-sw { cursor: nesw-resize; }
+.l4d2c-grip-se, .l4d2c-grip-sw { background: var(--l4d2-accent1, #ff2a85); border: 2px solid #fff; border-radius: 50%; }
+.l4d2c-grip-e:hover, .l4d2c-grip-w:hover, .l4d2c-grip-s:hover { background: var(--l4d2-accent1, #ff2a85); opacity: 0.6; }
+html body .l4d2c-floating.l4d2c-sized:not(#_):not(#__) { height: var(--float-h) !important; }
+html body .l4d2c-floating:not(#_):not(#__) { width: var(--float-w) !important; }
+
+/* Welcome, panel personal y cola crecen con su contenido */
+html body :is(.l4d2c-float-welcome, .l4d2c-float-panel, .l4d2c-float-queue).l4d2c-floating:not(#_):not(#__) {
+  height: auto !important; overflow: visible !important;
+}
+html body :is(.l4d2c-float-welcome, .l4d2c-float-panel, .l4d2c-float-queue).l4d2c-sized:not(#_):not(#__) {
+  min-height: var(--float-h) !important;
+}
+html body :is(.l4d2c-float-welcome, .l4d2c-float-panel, .l4d2c-float-queue):not(#_):not(#__) > :only-child {
+  height: auto !important; overflow: visible !important;
+}
+
+html body .l4d2c-float-players.l4d2c-floating:not(#_):not(#__) { display: flex !important; flex-direction: column !important; }
+html body .l4d2c-send:not(#_):not(#__) {
+  position: relative !important; inset: auto !important; transform: none !important; flex: 0 0 auto !important;
+  align-self: flex-end !important; margin: -48px 10px 8px 0 !important; z-index: 3 !important;
+}
+
+/* Chat lleno desde abajo */
+html body .l4d2c-stack.l4d2c-stack:not(#_):not(#__) {
+  display: flex !important; flex-direction: column !important; padding-bottom: 0 !important;
+}
+html body .l4d2c-fill.l4d2c-fill:not(#_):not(#__) {
+  flex: 1 1 auto !important; min-height: 0 !important; max-height: none !important; margin-bottom: 0 !important;
+}
+html body .l4d2c-msgs.l4d2c-msgs:not(#_):not(#__) {
+  display: flex !important; flex-direction: column !important; justify-content: flex-start !important;
+  overflow-y: auto !important; padding-bottom: 4px !important;
+}
+html body .l4d2c-msgs:not(#_):not(#__) > * { flex: 0 0 auto !important; }
+html body .l4d2c-msgs:not(#_):not(#__) > :first-child { margin-top: auto !important; }
+html body .l4d2c-gap.l4d2c-gap:not(#_):not(#__) { display: none !important; }
+
+/* La barra (y su botón —) queda por encima de los puntos de tamaño */
+html body .l4d2c-drag-handle { z-index: 9003; }
+html body .l4d2c-hidden-section.l4d2c-hidden-section:not(#_):not(#__) { display: none !important; }
+
+/* Sin animación: el panel sigue a su barra al instante */
+html body .l4d2c-floating.l4d2c-floating:not(#_):not(#__) { transition: none !important; }
+
+/* Barra superior flotante: los menús desplegables no se recortan */
+html body .l4d2c-float-bar.l4d2c-floating:not(#_):not(#__) {
+  overflow: visible !important; height: auto !important; flex-wrap: wrap !important;
+}
