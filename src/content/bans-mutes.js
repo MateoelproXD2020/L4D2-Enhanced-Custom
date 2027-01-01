@@ -33,11 +33,13 @@
       bar.innerHTML = isMutes
         ? `
         <button type="button" class="l4d2c-bm-chip is-active" data-bm-f="all">Todos</button>
+        <button type="button" class="l4d2c-bm-chip" data-bm-f="active">Solo Activos</button>
         <button type="button" class="l4d2c-bm-chip" data-bm-f="comp">Competitive</button>
         <button type="button" class="l4d2c-bm-chip" data-bm-f="casual">Casual</button>
       `
         : `
         <button type="button" class="l4d2c-bm-chip is-active" data-bm-f="all">Todos</button>
+        <button type="button" class="l4d2c-bm-chip" data-bm-f="active">Solo Activos</button>
         <button type="button" class="l4d2c-bm-chip" data-bm-f="comp">Competitive</button>
         <button type="button" class="l4d2c-bm-chip" data-bm-f="casual">Casual</button>
         <button type="button" class="l4d2c-bm-chip" data-bm-f="cheats">Cheats</button>
@@ -62,8 +64,11 @@
             table.querySelectorAll("tr").forEach((tr, idx) => {
               if (idx === 0 || tr.querySelector("th")) return;
               const txt = (tr.textContent || "").toLowerCase();
+              const unbanCell = tr.querySelectorAll("td")[3];
+              const isExpired = Boolean(unbanCell && /green|rgb\(0,\s*128,\s*0\)|#008000/i.test(unbanCell.getAttribute("style") || getComputedStyle(unbanCell).color));
               const show =
                 mode === "all" ||
+                (mode === "active" && !isExpired) ||
                 (mode === "comp" && txt.includes("competitive")) ||
                 (mode === "casual" && txt.includes("casual")) ||
                 (mode === "cheats" && /cheat|hack|aim|wall|esp|script|bhop|macro|vac|third/.test(txt)) ||

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "L4D2Center Enhanced Custom",
-  "version": "3.9.4",
+  "version": "3.9.5",
   "description": "Tema completo, Cola en vivo, Match History desde L4D2Center, AutoReady, Lista Avoid y utilidades para L4D2Center.",
   "icons": {
     "16": "icons/icon16.png",

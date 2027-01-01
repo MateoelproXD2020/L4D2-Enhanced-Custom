@@ -3230,3 +3230,8 @@ body.has-custom-wallpaper .match-panel .br,
 body.has-custom-wallpaper #playerpanel .br {
   background-color: color-mix(in srgb, var(--l4d2-bg-color) var(--l4d2-panel-alpha, 55%), transparent) !important;
 }
+
+body.l4d2c-hide-chat #globalchat,
+body.l4d2c-hide-chat .chat {
+  display: none !important;
+}

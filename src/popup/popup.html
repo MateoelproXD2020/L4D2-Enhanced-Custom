@@ -25,7 +25,7 @@
       <div class="card clickable" id="update-banner" style="display:none;border:2px solid var(--accent);background:rgba(168,199,250,0.12);padding:14px 16px;margin-bottom:14px;">
         <div class="card-info">
           <div class="setting-label" id="update-banner-text" style="font-size:14px;color:var(--accent);">¡Nueva actualización disponible!</div>
-          <div class="setting-desc" style="font-size:12px;">Haz clic aquí para descargar la última versión en GitHub</div>
+          <div class="setting-desc" id="update-banner-notes" style="font-size:12px;">Haz clic aquí para descargar la última versión en GitHub</div>
         </div>
         <span class="badge-pill" style="padding:6px 12px;font-size:12px;">Descargar</span>
       </div>
@@ -103,6 +103,17 @@
           </div>
           <span class="switch">
             <input type="checkbox" id="toggle-enforceMaxVolume" />
+            <span class="slider"></span>
+          </span>
+        </label>
+
+        <label class="card switch-row">
+          <div class="card-info">
+            <div class="setting-label">Ocultar Global Chat</div>
+            <div class="setting-desc">Modo concentración sin chat en pantalla</div>
+          </div>
+          <span class="switch">
+            <input type="checkbox" id="toggle-hideGlobalChat" />
             <span class="slider"></span>
           </span>
         </label>
@@ -357,6 +368,10 @@
         <div class="note-text" data-i18n="hostNote">
           Ejecuta <strong>native_host/install_host.bat</strong> con el ID de extensión si deseas lanzar el .exe desde el navegador.
         </div>
+      </div>
+
+      <div class="card column-card mt-8">
+        <button type="button" class="btn-outline" id="btn-factory-reset" style="width:100%;color:var(--danger);border-color:rgba(248,113,113,0.4);">Restablecer configuración de fábrica</button>
       </div>
     </div>
     <script src="popup.js"></script>

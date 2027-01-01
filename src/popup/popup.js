@@ -130,6 +130,7 @@ let state = {
   streamerMode: false,
   enforceMaxVolume: true,
   compactMode: false,
+  hideGlobalChat: false,
   hideMmr: false,
   neonGlow: false,
   snowParticles: false,
@@ -410,6 +411,7 @@ function bindEvents() {
     "streamerMode",
     "enforceMaxVolume",
     "compactMode",
+    "hideGlobalChat",
     "hideMmr",
     "neonGlow",
     "snowParticles",
@@ -863,19 +865,33 @@ document.addEventListener("DOMContentLoaded", async () => {
     return false;
   };
 
-  const showUpdateBanner = (version, url) => {
+  const showUpdateBanner = (version, url, notes = "") => {
     const banner = document.getElementById("update-banner");
     const txt = document.getElementById("update-banner-text");
+    const notesEl = document.getElementById("update-banner-notes");
     if (banner && txt && version && isNewerVersion(version, manifest.version)) {
       txt.textContent = `🚀 Nueva versión v${version} disponible`;
+      if (notesEl && notes) notesEl.textContent = notes.slice(0, 140);
       banner.style.display = "flex";
       banner.onclick = () => chrome.tabs.create({ url });
     }
   };
 
+  document.getElementById("btn-factory-reset")?.addEventListener("click", async () => {
+    if (!confirm("¿Seguro que quieres restablecer todos los ajustes visuales a fábrica?")) return;
+    await chrome.storage.local.remove([
+      "customTheme", "themePreset", "themeColors", "customLogoUrl", "customBannerUrl",
+      "customBannerTitle", "customBannerBadge", "customHeaderTag", "customWelcomeDesc",
+      "customFont", "customWallpaperUrl", "wallpaperPlaylist", "wallpaperOpacity",
+      "compactMode", "hideGlobalChat", "hideMmr", "neonGlow", "snowParticles",
+      "customReadySoundUrl", "customAlertSoundUrl"
+    ]);
+    window.close();
+  });
+
   const stored = await chrome.storage.local.get([...Object.keys(state), "latestUpdateInfo"]);
   if (stored?.latestUpdateInfo?.version) {
-    showUpdateBanner(stored.latestUpdateInfo.version, stored.latestUpdateInfo.url);
+    showUpdateBanner(stored.latestUpdateInfo.version, stored.latestUpdateInfo.url, stored.latestUpdateInfo.notes);
   }
 
   // Also check GitHub directly when opening popup so the banner always appears immediately
@@ -886,9 +902,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       const data = await res.json();
       const latest = String(data?.tag_name || "").replace(/^v/i, "").trim();
       const url = data?.html_url || "https://github.com/MateoelproXD2020/L4D2-Enhanced-Custom/releases/latest";
+      const notes = String(data?.body || "").replace(/\r?\n/g, " ").trim();
       if (latest && isNewerVersion(latest, manifest.version)) {
-        await chrome.storage.local.set({ latestUpdateInfo: { version: latest, url } });
-        showUpdateBanner(latest, url);
+        await chrome.storage.local.set({ latestUpdateInfo: { version: latest, url, notes } });
+        showUpdateBanner(latest, url, notes);
       }
     } catch {
       // Ignore network errors

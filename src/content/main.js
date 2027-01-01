@@ -22,6 +22,7 @@
     streamerMode: false,
     customFont: "",
     customWelcomeDesc: "",
+    hideGlobalChat: false,
   };
 
   let particlesCanvas = null;
@@ -311,6 +312,7 @@
     document.body?.classList.toggle("l4d2c-hide-mmr", Boolean(brandConfig.hideMmr));
     document.body?.classList.toggle("l4d2c-neon-glow", Boolean(brandConfig.neonGlow));
     document.body?.classList.toggle("l4d2c-streamer-mode", Boolean(brandConfig.streamerMode));
+    document.body?.classList.toggle("l4d2c-hide-chat", Boolean(brandConfig.hideGlobalChat));
     setParticlesEnabled(Boolean(brandConfig.snowParticles));
 
     if (brandConfig.customFont) {
@@ -591,16 +593,17 @@
   async function checkPageUpdateBanner() {
     if (!chrome.runtime?.id || document.getElementById("l4d2c-page-update-banner")) return;
     const current = chrome.runtime.getManifest().version;
-    const show = (ver, url) => {
+    const show = (ver, url, notes = "") => {
       if (!ver || !isNewerVersion(ver, current) || !document.body || document.getElementById("l4d2c-page-update-banner")) return;
       const box = document.createElement("div");
       box.id = "l4d2c-page-update-banner";
       box.style.cssText =
-        "position:fixed;top:16px;right:16px;z-index:99999;display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;background:var(--l4d2-panel-color,#1d2024);color:var(--l4d2-text-color,#fff);border:2px solid var(--l4d2-accent1,#a8c7fa);box-shadow:0 8px 28px rgba(0,0,0,0.45);font-size:13px;max-width:360px;";
+        "position:fixed;top:16px;right:16px;z-index:99999;display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;background:var(--l4d2-panel-color,#1d2024);color:var(--l4d2-text-color,#fff);border:2px solid var(--l4d2-accent1,#a8c7fa);box-shadow:0 8px 28px rgba(0,0,0,0.45);font-size:13px;max-width:380px;";
+      const safeNotes = String(notes || "").replace(/</g, "&lt;").slice(0, 140);
       box.innerHTML = `
         <div style="flex:1;min-width:0;">
           <div style="font-weight:700;color:var(--l4d2-accent1,#a8c7fa);">🚀 ¡Nueva actualización v${ver}!</div>
-          <div style="font-size:11.5px;opacity:0.8;">Hay una versión nueva de L4D2Center-Custom en GitHub.</div>
+          <div style="font-size:11.5px;opacity:0.85;">${safeNotes || "Hay una versión nueva de L4D2Center-Custom en GitHub."}</div>
         </div>
         <a href="${url}" target="_blank" rel="noopener noreferrer" style="padding:6px 12px;border-radius:8px;background:var(--l4d2-accent1,#a8c7fa);color:var(--l4d2-play-text,#062e6f);font-weight:700;font-size:12px;text-decoration:none;white-space:nowrap;">Descargar</a>
         <button type="button" id="l4d2c-close-upd" style="background:transparent;border:none;color:inherit;cursor:pointer;font-size:15px;opacity:0.7;">✕</button>
@@ -612,7 +615,7 @@
     try {
       const { latestUpdateInfo, lastPageUpdCheck = 0 } = await chrome.storage.local.get(["latestUpdateInfo", "lastPageUpdCheck"]);
       if (latestUpdateInfo?.version && isNewerVersion(latestUpdateInfo.version, current)) {
-        show(latestUpdateInfo.version, latestUpdateInfo.url);
+        show(latestUpdateInfo.version, latestUpdateInfo.url, latestUpdateInfo.notes);
         return;
       }
       if (Date.now() - lastPageUpdCheck < 1800000) return;
@@ -622,9 +625,10 @@
       const data = await res.json();
       const latest = String(data?.tag_name || "").replace(/^v/i, "").trim();
       const url = data?.html_url || "https://github.com/MateoelproXD2020/L4D2-Enhanced-Custom/releases/latest";
+      const notes = String(data?.body || "").replace(/\r?\n/g, " ").trim();
       if (latest && isNewerVersion(latest, current)) {
-        await chrome.storage.local.set({ latestUpdateInfo: { version: latest, url } });
-        show(latest, url);
+        await chrome.storage.local.set({ latestUpdateInfo: { version: latest, url, notes } });
+        show(latest, url, notes);
       }
     } catch {
       // Ignore network errors
@@ -650,6 +654,7 @@
       "streamerMode",
       "customFont",
       "customWelcomeDesc",
+      "hideGlobalChat",
       "customReadySoundUrl",
       "avoidList",
       "favoritePlayers",
@@ -682,6 +687,7 @@
       streamerMode: Boolean(settings.streamerMode),
       customFont: settings.customFont || "",
       customWelcomeDesc: settings.customWelcomeDesc || "",
+      hideGlobalChat: Boolean(settings.hideGlobalChat),
     };
 
     chrome.storage.onChanged.addListener((changes, namespace) => {
@@ -718,7 +724,8 @@
         changes.snowParticles ||
         changes.streamerMode ||
         changes.customFont ||
-        changes.customWelcomeDesc
+        changes.customWelcomeDesc ||
+        changes.hideGlobalChat
       ) {
         if (changes.customLogoUrl) brandConfig.customLogoUrl = changes.customLogoUrl.newValue || "";
         if (changes.customBannerUrl) brandConfig.customBannerUrl = compactVideo(changes.customBannerUrl.newValue, brandConfig.customBannerUrl);
@@ -734,6 +741,7 @@
         if (changes.streamerMode) brandConfig.streamerMode = Boolean(changes.streamerMode.newValue);
         if (changes.customFont) brandConfig.customFont = changes.customFont.newValue || "";
         if (changes.customWelcomeDesc) brandConfig.customWelcomeDesc = changes.customWelcomeDesc.newValue || "";
+        if (changes.hideGlobalChat) brandConfig.hideGlobalChat = Boolean(changes.hideGlobalChat.newValue);
         applyBrandToDom();
       }
     });
