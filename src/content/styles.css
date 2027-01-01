@@ -3206,3 +3206,13 @@ html body .l4d2c-float-chat #globalchat:not(#_):not(#__):not(#___) {
   position: absolute !important; inset: 0 !important; height: auto !important; max-height: none !important;
 }
 html body .l4d2c-float-chat div:has(> #chatfield):not(#_):not(#__):not(#___) { flex: 0 0 auto !important; }
+
+/* Match / In-game panel info boxes padding */
+body.l4d2-custom-theme ingamerenderpanel .br,
+body.l4d2-custom-theme .lobby__block,
+body.l4d2-custom-theme .match-panel .br,
+body.l4d2-custom-theme #playerpanel .br {
+  padding: 10px 14px !important;
+  border-radius: 10px !important;
+  box-sizing: border-box !important;
+}
