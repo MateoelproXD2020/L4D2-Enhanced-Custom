@@ -853,10 +853,20 @@ document.addEventListener("DOMContentLoaded", async () => {
   const extIdEl = document.getElementById("ext-id-text");
   if (extIdEl) extIdEl.textContent = chrome.runtime?.id || "";
 
+  const isNewerVersion = (latest, current) => {
+    const a = String(latest || "").split(".").map((n) => parseInt(n, 10) || 0);
+    const b = String(current || "").split(".").map((n) => parseInt(n, 10) || 0);
+    for (let i = 0; i < Math.max(a.length, b.length); i++) {
+      if ((a[i] || 0) > (b[i] || 0)) return true;
+      if ((a[i] || 0) < (b[i] || 0)) return false;
+    }
+    return false;
+  };
+
   const showUpdateBanner = (version, url) => {
     const banner = document.getElementById("update-banner");
     const txt = document.getElementById("update-banner-text");
-    if (banner && txt && version && version !== manifest.version) {
+    if (banner && txt && version && isNewerVersion(version, manifest.version)) {
       txt.textContent = `🚀 Nueva versión v${version} disponible`;
       banner.style.display = "flex";
       banner.onclick = () => chrome.tabs.create({ url });
@@ -876,7 +886,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       const data = await res.json();
       const latest = String(data?.tag_name || "").replace(/^v/i, "").trim();
       const url = data?.html_url || "https://github.com/MateoelproXD2020/L4D2-Enhanced-Custom/releases/latest";
-      if (latest && latest !== manifest.version) {
+      if (latest && isNewerVersion(latest, manifest.version)) {
         await chrome.storage.local.set({ latestUpdateInfo: { version: latest, url } });
         showUpdateBanner(latest, url);
       }

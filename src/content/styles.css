@@ -3216,3 +3216,17 @@ body.l4d2-custom-theme #playerpanel .br {
   border-radius: 10px !important;
   box-sizing: border-box !important;
 }
+
+body.has-custom-wallpaper #playerpanel,
+body.has-custom-wallpaper ingamerenderpanel,
+body.has-custom-wallpaper postgameresultspanel,
+body.has-custom-wallpaper .match-panel {
+  background-color: color-mix(in srgb, var(--l4d2-panel-color) var(--l4d2-panel-alpha, 62%), transparent) !important;
+}
+
+body.has-custom-wallpaper ingamerenderpanel .br,
+body.has-custom-wallpaper postgameresultspanel .br,
+body.has-custom-wallpaper .match-panel .br,
+body.has-custom-wallpaper #playerpanel .br {
+  background-color: color-mix(in srgb, var(--l4d2-bg-color) var(--l4d2-panel-alpha, 55%), transparent) !important;
+}

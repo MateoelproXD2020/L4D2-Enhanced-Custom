@@ -578,11 +578,21 @@
     applyBrandToDom();
   }
 
+  function isNewerVersion(latest, current) {
+    const a = String(latest || "").split(".").map((n) => parseInt(n, 10) || 0);
+    const b = String(current || "").split(".").map((n) => parseInt(n, 10) || 0);
+    for (let i = 0; i < Math.max(a.length, b.length); i++) {
+      if ((a[i] || 0) > (b[i] || 0)) return true;
+      if ((a[i] || 0) < (b[i] || 0)) return false;
+    }
+    return false;
+  }
+
   async function checkPageUpdateBanner() {
     if (!chrome.runtime?.id || document.getElementById("l4d2c-page-update-banner")) return;
     const current = chrome.runtime.getManifest().version;
     const show = (ver, url) => {
-      if (!ver || ver === current || !document.body || document.getElementById("l4d2c-page-update-banner")) return;
+      if (!ver || !isNewerVersion(ver, current) || !document.body || document.getElementById("l4d2c-page-update-banner")) return;
       const box = document.createElement("div");
       box.id = "l4d2c-page-update-banner";
       box.style.cssText =
@@ -601,7 +611,7 @@
 
     try {
       const { latestUpdateInfo, lastPageUpdCheck = 0 } = await chrome.storage.local.get(["latestUpdateInfo", "lastPageUpdCheck"]);
-      if (latestUpdateInfo?.version && latestUpdateInfo.version !== current) {
+      if (latestUpdateInfo?.version && isNewerVersion(latestUpdateInfo.version, current)) {
         show(latestUpdateInfo.version, latestUpdateInfo.url);
         return;
       }
@@ -612,7 +622,7 @@
       const data = await res.json();
       const latest = String(data?.tag_name || "").replace(/^v/i, "").trim();
       const url = data?.html_url || "https://github.com/MateoelproXD2020/L4D2-Enhanced-Custom/releases/latest";
-      if (latest && latest !== current) {
+      if (latest && isNewerVersion(latest, current)) {
         await chrome.storage.local.set({ latestUpdateInfo: { version: latest, url } });
         show(latest, url);
       }

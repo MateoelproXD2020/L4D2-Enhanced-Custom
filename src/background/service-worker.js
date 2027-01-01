@@ -175,6 +175,16 @@ async function handleAvoidNotification(namesText) {
   }
 }
 
+function isNewerVersion(latest, current) {
+  const a = String(latest || "").split(".").map((n) => parseInt(n, 10) || 0);
+  const b = String(current || "").split(".").map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    if ((a[i] || 0) > (b[i] || 0)) return true;
+    if ((a[i] || 0) < (b[i] || 0)) return false;
+  }
+  return false;
+}
+
 async function checkGitHubUpdate() {
   try {
     const res = await fetch("https://api.github.com/repos/MateoelproXD2020/L4D2-Enhanced-Custom/releases/latest");
@@ -182,7 +192,7 @@ async function checkGitHubUpdate() {
     const data = await res.json();
     const latest = String(data?.tag_name || "").replace(/^v/i, "").trim();
     const current = chrome.runtime.getManifest().version;
-    if (latest && latest !== current && /^\d+\.\d+/.test(latest)) {
+    if (latest && /^\d+\.\d+/.test(latest) && isNewerVersion(latest, current)) {
       await chrome.storage.local.set({
         latestUpdateInfo: {
           version: latest,
