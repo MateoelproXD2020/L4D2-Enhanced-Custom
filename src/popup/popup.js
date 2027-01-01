@@ -1074,25 +1074,50 @@ document.addEventListener("DOMContentLoaded", async () => {
   };
   const SHOTGUN_PATH = "icons/shotgun-logo.png";
 
+  async function urlToImageData(url) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        const make = (size) => {
+          const c = document.createElement("canvas");
+          c.width = size;
+          c.height = size;
+          const ctx = c.getContext("2d");
+          const scale = Math.min(size / img.width, size / img.height);
+          const w = img.width * scale;
+          const h = img.height * scale;
+          ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+          return ctx.getImageData(0, 0, size, size);
+        };
+        resolve({ 16: make(16), 32: make(32), 48: make(48) });
+      };
+      img.onerror = () => reject(new Error("Image load failed"));
+      img.src = url;
+    });
+  }
+
   async function applyIcon(choice, dataUrl) {
     try {
       if (choice === "default" || (!choice && !dataUrl)) {
-        await chrome.action.setIcon({ path: DEFAULT_PATHS });
+        const imgData = await urlToImageData(chrome.runtime.getURL("icons/icon48.png"));
+        await chrome.action.setIcon({ imageData: imgData });
         if (logoImg) logoImg.src = chrome.runtime.getURL("icons/icon48.png");
         await chrome.storage.local.set({ extIconChoice: "default", extIconDataUrl: "" });
         if (statusEl) statusEl.textContent = "Por defecto";
         return;
       }
       if (choice === "shotgun") {
-        // Chrome acepta una sola imagen; se escala
-        await chrome.action.setIcon({ path: SHOTGUN_PATH });
+        const imgData = await urlToImageData(chrome.runtime.getURL(SHOTGUN_PATH));
+        await chrome.action.setIcon({ imageData: imgData });
         if (logoImg) logoImg.src = chrome.runtime.getURL(SHOTGUN_PATH);
         await chrome.storage.local.set({ extIconChoice: "shotgun", extIconDataUrl: "" });
         if (statusEl) statusEl.textContent = "Escopeta";
         return;
       }
       if (dataUrl) {
-        await chrome.action.setIcon({ path: { 16: dataUrl, 48: dataUrl, 128: dataUrl } });
+        const imgData = await urlToImageData(dataUrl);
+        await chrome.action.setIcon({ imageData: imgData });
         if (logoImg) logoImg.src = dataUrl;
         await chrome.storage.local.set({ extIconChoice: "custom", extIconDataUrl: dataUrl });
         if (statusEl) statusEl.textContent = "Personalizado";
