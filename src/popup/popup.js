@@ -853,18 +853,37 @@ document.addEventListener("DOMContentLoaded", async () => {
   const extIdEl = document.getElementById("ext-id-text");
   if (extIdEl) extIdEl.textContent = chrome.runtime?.id || "";
 
-  const stored = await chrome.storage.local.get([...Object.keys(state), "latestUpdateInfo"]);
-  if (stored?.latestUpdateInfo?.version && stored.latestUpdateInfo.version !== manifest.version) {
+  const showUpdateBanner = (version, url) => {
     const banner = document.getElementById("update-banner");
     const txt = document.getElementById("update-banner-text");
-    if (banner && txt) {
-      txt.textContent = `🚀 Nueva versión v${stored.latestUpdateInfo.version} disponible`;
+    if (banner && txt && version && version !== manifest.version) {
+      txt.textContent = `🚀 Nueva versión v${version} disponible`;
       banner.style.display = "flex";
-      banner.addEventListener("click", () => {
-        chrome.tabs.create({ url: stored.latestUpdateInfo.url });
-      });
+      banner.onclick = () => chrome.tabs.create({ url });
     }
+  };
+
+  const stored = await chrome.storage.local.get([...Object.keys(state), "latestUpdateInfo"]);
+  if (stored?.latestUpdateInfo?.version) {
+    showUpdateBanner(stored.latestUpdateInfo.version, stored.latestUpdateInfo.url);
   }
+
+  // Also check GitHub directly when opening popup so the banner always appears immediately
+  (async () => {
+    try {
+      const res = await fetch("https://api.github.com/repos/MateoelproXD2020/L4D2-Enhanced-Custom/releases/latest");
+      if (!res.ok) return;
+      const data = await res.json();
+      const latest = String(data?.tag_name || "").replace(/^v/i, "").trim();
+      const url = data?.html_url || "https://github.com/MateoelproXD2020/L4D2-Enhanced-Custom/releases/latest";
+      if (latest && latest !== manifest.version) {
+        await chrome.storage.local.set({ latestUpdateInfo: { version: latest, url } });
+        showUpdateBanner(latest, url);
+      }
+    } catch {
+      // Ignore network errors
+    }
+  })();
   state = {
     ...state,
     ...stored,

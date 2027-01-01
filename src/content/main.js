@@ -578,6 +578,49 @@
     applyBrandToDom();
   }
 
+  async function checkPageUpdateBanner() {
+    if (!chrome.runtime?.id || document.getElementById("l4d2c-page-update-banner")) return;
+    const current = chrome.runtime.getManifest().version;
+    const show = (ver, url) => {
+      if (!ver || ver === current || !document.body || document.getElementById("l4d2c-page-update-banner")) return;
+      const box = document.createElement("div");
+      box.id = "l4d2c-page-update-banner";
+      box.style.cssText =
+        "position:fixed;top:16px;right:16px;z-index:99999;display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;background:var(--l4d2-panel-color,#1d2024);color:var(--l4d2-text-color,#fff);border:2px solid var(--l4d2-accent1,#a8c7fa);box-shadow:0 8px 28px rgba(0,0,0,0.45);font-size:13px;max-width:360px;";
+      box.innerHTML = `
+        <div style="flex:1;min-width:0;">
+          <div style="font-weight:700;color:var(--l4d2-accent1,#a8c7fa);">🚀 ¡Nueva actualización v${ver}!</div>
+          <div style="font-size:11.5px;opacity:0.8;">Hay una versión nueva de L4D2Center-Custom en GitHub.</div>
+        </div>
+        <a href="${url}" target="_blank" rel="noopener noreferrer" style="padding:6px 12px;border-radius:8px;background:var(--l4d2-accent1,#a8c7fa);color:var(--l4d2-play-text,#062e6f);font-weight:700;font-size:12px;text-decoration:none;white-space:nowrap;">Descargar</a>
+        <button type="button" id="l4d2c-close-upd" style="background:transparent;border:none;color:inherit;cursor:pointer;font-size:15px;opacity:0.7;">✕</button>
+      `;
+      document.body.appendChild(box);
+      box.querySelector("#l4d2c-close-upd")?.addEventListener("click", () => box.remove());
+    };
+
+    try {
+      const { latestUpdateInfo, lastPageUpdCheck = 0 } = await chrome.storage.local.get(["latestUpdateInfo", "lastPageUpdCheck"]);
+      if (latestUpdateInfo?.version && latestUpdateInfo.version !== current) {
+        show(latestUpdateInfo.version, latestUpdateInfo.url);
+        return;
+      }
+      if (Date.now() - lastPageUpdCheck < 1800000) return;
+      await chrome.storage.local.set({ lastPageUpdCheck: Date.now() });
+      const res = await fetch("https://api.github.com/repos/MateoelproXD2020/L4D2-Enhanced-Custom/releases/latest");
+      if (!res.ok) return;
+      const data = await res.json();
+      const latest = String(data?.tag_name || "").replace(/^v/i, "").trim();
+      const url = data?.html_url || "https://github.com/MateoelproXD2020/L4D2-Enhanced-Custom/releases/latest";
+      if (latest && latest !== current) {
+        await chrome.storage.local.set({ latestUpdateInfo: { version: latest, url } });
+        show(latest, url);
+      }
+    } catch {
+      // Ignore network errors
+    }
+  }
+
   async function init() {
     const settings = await chrome.storage.local.get([
       "autoReady",
@@ -691,6 +734,7 @@
     enhanceHeaderBrand();
     enhanceWelcomeHero();
     enhanceGlobalChat();
+    checkPageUpdateBanner();
 
     await window.L4D2Sidebar?.init?.();
     await window.L4D2PersonalPanel?.init?.();
