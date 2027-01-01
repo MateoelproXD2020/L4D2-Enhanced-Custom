@@ -683,7 +683,7 @@
           const expected = counts.in_queue || 0;
           const detected = queuePlayers.length;
           if (expected > detected && expected > 0) {
-            infoBanner.textContent = `Mostrando ${detected} de ${expected} en cola. L4D2Center no publica la cola de los demás: aparecen tú/tu party y quienes hablen en Global Chat estando en cola.`;
+            infoBanner.textContent = `Identificados ${detected} de ${expected} en cola`;
             infoBanner.style.display = "block";
           } else {
             infoBanner.style.display = "none";
@@ -727,7 +727,7 @@
       } else {
         empty.textContent =
           (counts.in_queue || 0) > 0
-            ? `Hay ${counts.in_queue} en cola según el servidor, pero L4D2Center no expuso sus perfiles individuales en la lista pública ni en el chat.`
+            ? `${counts.in_queue} en cola (nombres no disponibles)`
             : "No hay jugadores en cola";
       }
 

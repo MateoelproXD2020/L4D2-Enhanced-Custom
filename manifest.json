@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "L4D2Center-Custom",
-  "version": "4.0.2",
+  "version": "4.0.3",
   "description": "Tema completo, Cola en vivo, Chat sin barra, cola dinámica, paneles que no se pierden al recargar y utilidades para L4D2Center.",
   "icons": {
     "16": "icons/icon16.png",
