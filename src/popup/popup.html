@@ -39,6 +39,26 @@
         <span class="badge-pill" id="ext-id-copied" data-i18n="copy">Copiar</span>
       </div>
 
+      <div class="card column-card">
+        <div class="row-between">
+          <span class="sub-label" data-i18n="extIconLabel">Icono de la extensión (pestaña / barra)</span>
+          <span class="status-tag" id="ext-icon-status"></span>
+        </div>
+        <select id="ext-icon-choice">
+          <option value="default">Por defecto (L4D2Center)</option>
+          <option value="shotgun">Escopeta (shotgun)</option>
+        </select>
+        <div class="path-group mt-6">
+          <input type="text" id="ext-icon-url" placeholder="O URL de imagen cuadrada (PNG/JPG)..." />
+          <input type="file" id="ext-icon-file" accept="image/png,image/jpeg,image/webp" hidden />
+          <button type="button" class="btn-small" id="btn-upload-ext-icon" title="Subir icono">📁</button>
+        </div>
+        <div class="btn-row mt-6">
+          <button type="button" class="btn-small btn-primary" id="btn-apply-ext-icon">Aplicar</button>
+          <button type="button" class="btn-small" id="btn-reset-ext-icon">Restablecer</button>
+        </div>
+      </div>
+
       <div class="section-header" data-i18n="features">Funciones</div>
       <div class="stack">
         <label class="card switch-row">
@@ -103,17 +123,6 @@
           </div>
           <span class="switch">
             <input type="checkbox" id="toggle-enforceMaxVolume" />
-            <span class="slider"></span>
-          </span>
-        </label>
-
-        <label class="card switch-row">
-          <div class="card-info">
-            <div class="setting-label">Ocultar Global Chat</div>
-            <div class="setting-desc">Modo concentración sin chat en pantalla</div>
-          </div>
-          <span class="switch">
-            <input type="checkbox" id="toggle-hideGlobalChat" />
             <span class="slider"></span>
           </span>
         </label>
@@ -368,10 +377,6 @@
         <div class="note-text" data-i18n="hostNote">
           Ejecuta <strong>native_host/install_host.bat</strong> con el ID de extensión si deseas lanzar el .exe desde el navegador.
         </div>
-      </div>
-
-      <div class="card column-card mt-8">
-        <button type="button" class="btn-outline" id="btn-factory-reset" style="width:100%;color:var(--danger);border-color:rgba(248,113,113,0.4);">Restablecer configuración de fábrica</button>
       </div>
     </div>
     <script src="popup.js"></script>

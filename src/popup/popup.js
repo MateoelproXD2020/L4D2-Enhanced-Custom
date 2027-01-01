@@ -130,7 +130,6 @@ let state = {
   streamerMode: false,
   enforceMaxVolume: true,
   compactMode: false,
-  hideGlobalChat: false,
   hideMmr: false,
   neonGlow: false,
   snowParticles: false,
@@ -411,7 +410,6 @@ function bindEvents() {
     "streamerMode",
     "enforceMaxVolume",
     "compactMode",
-    "hideGlobalChat",
     "hideMmr",
     "neonGlow",
     "snowParticles",
@@ -447,13 +445,38 @@ function bindEvents() {
   const soundFile = document.getElementById("brand-ready-sound-file");
 
   if (logoInput) logoInput.value = state.customLogoUrl || "";
-  if (bannerInput) bannerInput.value = state.customBannerUrl || "";
+  const isStoredVideo = (value) => typeof value === "string" && (value.startsWith("data:video/") || value.startsWith("l4d2c-indexeddb:"));
+  const setMediaField = (input, value) => {
+    if (!input) return;
+    if (isStoredVideo(value)) {
+      input.value = "";
+      input.dataset.localVideoSaved = "1";
+      input.placeholder = "Video guardado (pega una URL para sustituirlo)";
+    } else {
+      input.value = value || "";
+      delete input.dataset.localVideoSaved;
+    }
+  };
+  setMediaField(bannerInput, state.customBannerUrl);
+  chrome.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName !== "local") return;
+    if (changes.customBannerUrl?.newValue?.startsWith?.("l4d2c-indexeddb:")) {
+      state.customBannerUrl = changes.customBannerUrl.newValue;
+      setMediaField(bannerInput, state.customBannerUrl);
+    }
+    if (changes.customWallpaperUrl?.newValue?.startsWith?.("l4d2c-indexeddb:")) {
+      state.customWallpaperUrl = changes.customWallpaperUrl.newValue;
+      setMediaField(wallpaperInput, state.customWallpaperUrl);
+    }
+  });
   if (titleInput) titleInput.value = state.customBannerTitle || "L4D2 CENTER";
   if (badgeInput) badgeInput.value = state.customBannerBadge ?? "COMPETITIVE HUB";
   if (headerTagInput) headerTagInput.value = state.customHeaderTag ?? "CUSTOM";
   if (welcomeDescInput) welcomeDescInput.value = state.customWelcomeDesc || "";
   if (fontSelect) fontSelect.value = state.customFont || "";
-  if (wallpaperInput) wallpaperInput.value = state.customWallpaperUrl || "";
+  setMediaField(wallpaperInput, state.customWallpaperUrl);
+  bannerInput?.addEventListener("input", () => delete bannerInput.dataset.localVideoSaved);
+  wallpaperInput?.addEventListener("input", () => delete wallpaperInput.dataset.localVideoSaved);
   if (opacityInput) opacityInput.value = String(state.wallpaperOpacity || 62);
   if (opacityValEl) opacityValEl.textContent = `${state.wallpaperOpacity || 62}%`;
   if (soundInput) soundInput.value = state.customReadySoundUrl || "";
@@ -541,8 +564,8 @@ function bindEvents() {
     try {
       let dataUrl = "";
       if (file.type.startsWith("video/")) {
-        if (file.size > 200 * 1024 * 1024) {
-          flashStatus("brand-status", "Max 200MB");
+        if (file.size > 48 * 1024 * 1024) {
+          flashStatus("brand-status", "Máximo 48 MB. Comprime el video o pega una URL MP4/WEBM directa.");
           bannerFile.value = "";
           return;
         }
@@ -555,7 +578,16 @@ function bindEvents() {
       } else {
         dataUrl = await readResizedImage(file, 960, 480, false);
       }
-      if (bannerInput) bannerInput.value = dataUrl;
+      if (file.type.startsWith("video/")) {
+        if (bannerInput) {
+          bannerInput.value = "";
+          bannerInput.dataset.localVideoSaved = "1";
+          bannerInput.placeholder = "Video guardado (pega una URL para sustituirlo)";
+        }
+      } else if (bannerInput) {
+        bannerInput.value = dataUrl;
+        delete bannerInput.dataset.localVideoSaved;
+      }
       state.customBannerUrl = dataUrl;
       await chrome.storage.local.set({ customBannerUrl: dataUrl });
       flashStatus("brand-status", t("brandSaved"));
@@ -571,8 +603,8 @@ function bindEvents() {
     try {
       let dataUrl = "";
       if (file.type.startsWith("video/")) {
-        if (file.size > 200 * 1024 * 1024) {
-          flashStatus("brand-status", "Max 200MB");
+        if (file.size > 48 * 1024 * 1024) {
+          flashStatus("brand-status", "Máximo 48 MB aquí. Para videos grandes usa 🎬 Video de fondo en la página.");
           wallpaperFile.value = "";
           return;
         }
@@ -585,7 +617,16 @@ function bindEvents() {
       } else {
         dataUrl = await readResizedImage(file, 1600, 900, false);
       }
-      if (wallpaperInput) wallpaperInput.value = dataUrl;
+      if (file.type.startsWith("video/")) {
+        if (wallpaperInput) {
+          wallpaperInput.value = "";
+          wallpaperInput.dataset.localVideoSaved = "1";
+          wallpaperInput.placeholder = "Video guardado (pega una URL para sustituirlo)";
+        }
+      } else if (wallpaperInput) {
+        wallpaperInput.value = dataUrl;
+        delete wallpaperInput.dataset.localVideoSaved;
+      }
       state.customWallpaperUrl = dataUrl;
       await chrome.storage.local.set({ customWallpaperUrl: dataUrl });
       flashStatus("brand-status", t("brandSaved"));
@@ -597,13 +638,15 @@ function bindEvents() {
 
   document.getElementById("btn-save-brand")?.addEventListener("click", async () => {
     state.customLogoUrl = (logoInput?.value || "").trim();
-    state.customBannerUrl = (bannerInput?.value || "").trim();
+    const bannerFieldValue = (bannerInput?.value || "").trim();
+    state.customBannerUrl = bannerFieldValue || (bannerInput?.dataset.localVideoSaved === "1" ? state.customBannerUrl : "");
     state.customBannerTitle = (titleInput?.value || "L4D2 CENTER").trim() || "L4D2 CENTER";
     state.customBannerBadge = (badgeInput?.value || "").trim();
     state.customHeaderTag = (headerTagInput?.value || "").trim();
     state.customWelcomeDesc = (welcomeDescInput?.value || "").trim();
     state.customFont = fontSelect?.value || "";
-    state.customWallpaperUrl = (wallpaperInput?.value || "").trim();
+    const wallpaperFieldValue = (wallpaperInput?.value || "").trim();
+    state.customWallpaperUrl = wallpaperFieldValue || (wallpaperInput?.dataset.localVideoSaved === "1" ? state.customWallpaperUrl : "");
     state.customReadySoundUrl = (soundInput?.value || "").trim();
     state.customAlertSoundUrl = (alertSoundInput?.value || "").trim();
     state.wallpaperPlaylist = (playlistInput?.value || "")
@@ -634,11 +677,11 @@ function bindEvents() {
     state.customHeaderTag = "CUSTOM";
     state.customWallpaperUrl = "";
     if (logoInput) logoInput.value = "";
-    if (bannerInput) bannerInput.value = "";
+    if (bannerInput) { bannerInput.value = ""; delete bannerInput.dataset.localVideoSaved; bannerInput.placeholder = "URL de imagen/video (.mp4) o sube..."; }
     if (titleInput) titleInput.value = state.customBannerTitle;
     if (badgeInput) badgeInput.value = state.customBannerBadge;
     if (headerTagInput) headerTagInput.value = state.customHeaderTag;
-    if (wallpaperInput) wallpaperInput.value = "";
+    if (wallpaperInput) { wallpaperInput.value = ""; delete wallpaperInput.dataset.localVideoSaved; wallpaperInput.placeholder = "URL de imagen/video (.mp4) o sube..."; }
     await chrome.storage.local.set({
       customLogoUrl: "",
       customBannerUrl: "",
@@ -855,62 +898,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   const extIdEl = document.getElementById("ext-id-text");
   if (extIdEl) extIdEl.textContent = chrome.runtime?.id || "";
 
-  const isNewerVersion = (latest, current) => {
-    const a = String(latest || "").split(".").map((n) => parseInt(n, 10) || 0);
-    const b = String(current || "").split(".").map((n) => parseInt(n, 10) || 0);
-    for (let i = 0; i < Math.max(a.length, b.length); i++) {
-      if ((a[i] || 0) > (b[i] || 0)) return true;
-      if ((a[i] || 0) < (b[i] || 0)) return false;
-    }
-    return false;
-  };
-
-  const showUpdateBanner = (version, url, notes = "") => {
-    const banner = document.getElementById("update-banner");
-    const txt = document.getElementById("update-banner-text");
-    const notesEl = document.getElementById("update-banner-notes");
-    if (banner && txt && version && isNewerVersion(version, manifest.version)) {
-      txt.textContent = `🚀 Nueva versión v${version} disponible`;
-      if (notesEl && notes) notesEl.textContent = notes.slice(0, 140);
-      banner.style.display = "flex";
-      banner.onclick = () => chrome.tabs.create({ url });
-    }
-  };
-
-  document.getElementById("btn-factory-reset")?.addEventListener("click", async () => {
-    if (!confirm("¿Seguro que quieres restablecer todos los ajustes visuales a fábrica?")) return;
-    await chrome.storage.local.remove([
-      "customTheme", "themePreset", "themeColors", "customLogoUrl", "customBannerUrl",
-      "customBannerTitle", "customBannerBadge", "customHeaderTag", "customWelcomeDesc",
-      "customFont", "customWallpaperUrl", "wallpaperPlaylist", "wallpaperOpacity",
-      "compactMode", "hideGlobalChat", "hideMmr", "neonGlow", "snowParticles",
-      "customReadySoundUrl", "customAlertSoundUrl"
-    ]);
-    window.close();
-  });
-
-  const stored = await chrome.storage.local.get([...Object.keys(state), "latestUpdateInfo"]);
-  if (stored?.latestUpdateInfo?.version) {
-    showUpdateBanner(stored.latestUpdateInfo.version, stored.latestUpdateInfo.url, stored.latestUpdateInfo.notes);
-  }
-
-  // Also check GitHub directly when opening popup so the banner always appears immediately
-  (async () => {
-    try {
-      const res = await fetch("https://api.github.com/repos/MateoelproXD2020/L4D2-Enhanced-Custom/releases/latest");
-      if (!res.ok) return;
-      const data = await res.json();
-      const latest = String(data?.tag_name || "").replace(/^v/i, "").trim();
-      const url = data?.html_url || "https://github.com/MateoelproXD2020/L4D2-Enhanced-Custom/releases/latest";
-      const notes = String(data?.body || "").replace(/\r?\n/g, " ").trim();
-      if (latest && isNewerVersion(latest, manifest.version)) {
-        await chrome.storage.local.set({ latestUpdateInfo: { version: latest, url, notes } });
-        showUpdateBanner(latest, url, notes);
-      }
-    } catch {
-      // Ignore network errors
-    }
-  })();
+  const stored = await chrome.storage.local.get(Object.keys(state));
   state = {
     ...state,
     ...stored,
@@ -1069,4 +1057,148 @@ document.addEventListener("DOMContentLoaded", () => {
       status.textContent = "No se pudo importar ese tema";
     }
   });
+});
+
+// Icono de la extensión (toolbar / pestaña)
+document.addEventListener("DOMContentLoaded", async () => {
+  const choiceEl = document.getElementById("ext-icon-choice");
+  const urlEl = document.getElementById("ext-icon-url");
+  const fileEl = document.getElementById("ext-icon-file");
+  const statusEl = document.getElementById("ext-icon-status");
+  const logoImg = document.querySelector(".header .logo");
+
+  const DEFAULT_PATHS = {
+    16: "icons/icon16.png",
+    48: "icons/icon48.png",
+    128: "icons/icon128.png",
+  };
+  const SHOTGUN_PATH = "icons/shotgun-logo.png";
+
+  async function applyIcon(choice, dataUrl) {
+    try {
+      if (choice === "default" || (!choice && !dataUrl)) {
+        await chrome.action.setIcon({ path: DEFAULT_PATHS });
+        if (logoImg) logoImg.src = chrome.runtime.getURL("icons/icon48.png");
+        await chrome.storage.local.set({ extIconChoice: "default", extIconDataUrl: "" });
+        if (statusEl) statusEl.textContent = "Por defecto";
+        return;
+      }
+      if (choice === "shotgun") {
+        // Chrome acepta una sola imagen; se escala
+        await chrome.action.setIcon({ path: SHOTGUN_PATH });
+        if (logoImg) logoImg.src = chrome.runtime.getURL(SHOTGUN_PATH);
+        await chrome.storage.local.set({ extIconChoice: "shotgun", extIconDataUrl: "" });
+        if (statusEl) statusEl.textContent = "Escopeta";
+        return;
+      }
+      if (dataUrl) {
+        await chrome.action.setIcon({ path: { 16: dataUrl, 48: dataUrl, 128: dataUrl } });
+        if (logoImg) logoImg.src = dataUrl;
+        await chrome.storage.local.set({ extIconChoice: "custom", extIconDataUrl: dataUrl });
+        if (statusEl) statusEl.textContent = "Personalizado";
+        return;
+      }
+    } catch (err) {
+      console.warn("No se pudo cambiar el icono:", err);
+      if (statusEl) statusEl.textContent = "Error al aplicar";
+    }
+  }
+
+  // Restaurar al abrir el popup
+  const saved = await chrome.storage.local.get(["extIconChoice", "extIconDataUrl"]);
+  const choice = saved.extIconChoice || "default";
+  if (choiceEl) choiceEl.value = choice === "custom" ? "default" : choice;
+  if (urlEl && saved.extIconDataUrl && saved.extIconDataUrl.startsWith("http")) {
+    urlEl.value = saved.extIconDataUrl;
+  }
+  if (choice === "shotgun") {
+    if (logoImg) logoImg.src = chrome.runtime.getURL(SHOTGUN_PATH);
+    if (statusEl) statusEl.textContent = "Escopeta";
+  } else if (choice === "custom" && saved.extIconDataUrl) {
+    if (logoImg) logoImg.src = saved.extIconDataUrl;
+    if (statusEl) statusEl.textContent = "Personalizado";
+  }
+
+  document.getElementById("btn-upload-ext-icon")?.addEventListener("click", () => fileEl?.click());
+  fileEl?.addEventListener("change", () => {
+    const file = fileEl.files?.[0];
+    fileEl.value = "";
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      if (statusEl) statusEl.textContent = "Máx. 2 MB";
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (urlEl) urlEl.value = "";
+      applyIcon("custom", reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+
+  document.getElementById("btn-apply-ext-icon")?.addEventListener("click", async () => {
+    const choice = choiceEl?.value || "default";
+    const url = (urlEl?.value || "").trim();
+    if (url && (url.startsWith("http") || url.startsWith("data:"))) {
+      // Cargar URL como dataURL para setIcon
+      try {
+        const res = await fetch(url);
+        const blob = await res.blob();
+        const reader = new FileReader();
+        reader.onload = () => applyIcon("custom", reader.result);
+        reader.readAsDataURL(blob);
+      } catch {
+        if (statusEl) statusEl.textContent = "No se pudo cargar la URL";
+      }
+      return;
+    }
+    applyIcon(choice);
+  });
+
+  document.getElementById("btn-reset-ext-icon")?.addEventListener("click", () => {
+    if (choiceEl) choiceEl.value = "default";
+    if (urlEl) urlEl.value = "";
+    applyIcon("default");
+  });
+});
+
+// Comprobar actualizaciones en GitHub al abrir el popup
+document.addEventListener("DOMContentLoaded", async () => {
+  const manifest = chrome.runtime.getManifest();
+  const isNewerVersion = (latest, current) => {
+    const a = String(latest || "").split(".").map((n) => parseInt(n, 10) || 0);
+    const b = String(current || "").split(".").map((n) => parseInt(n, 10) || 0);
+    for (let i = 0; i < Math.max(a.length, b.length); i++) {
+      if ((a[i] || 0) > (b[i] || 0)) return true;
+      if ((a[i] || 0) < (b[i] || 0)) return false;
+    }
+    return false;
+  };
+  const showUpdateBanner = (version, url, notes = "") => {
+    const banner = document.getElementById("update-banner");
+    const txt = document.getElementById("update-banner-text");
+    const notesEl = document.getElementById("update-banner-notes");
+    if (banner && txt && version && isNewerVersion(version, manifest.version)) {
+      txt.textContent = `🚀 Nueva versión v${version} disponible`;
+      if (notesEl && notes) notesEl.textContent = notes.slice(0, 140);
+      banner.style.display = "flex";
+      banner.onclick = () => chrome.tabs.create({ url });
+    }
+  };
+  const { latestUpdateInfo } = await chrome.storage.local.get("latestUpdateInfo");
+  if (latestUpdateInfo?.version) showUpdateBanner(latestUpdateInfo.version, latestUpdateInfo.url, latestUpdateInfo.notes);
+  try {
+    const res = await fetch("https://api.github.com/repos/MateoelproXD2020/L4D2-Enhanced-Custom/releases/latest");
+    if (!res.ok) return;
+    const data = await res.json();
+    const latest = String(data?.tag_name || "").replace(/^v/i, "").trim();
+    const url = data?.html_url || "https://github.com/MateoelproXD2020/L4D2-Enhanced-Custom/releases/latest";
+    const notes = String(data?.body || "").replace(/\r?\n/g, " ").trim();
+    if (latest && isNewerVersion(latest, manifest.version)) {
+      await chrome.storage.local.set({ latestUpdateInfo: { version: latest, url, notes } });
+      showUpdateBanner(latest, url, notes);
+    }
+  } catch {
+    // Ignore
+  }
 });

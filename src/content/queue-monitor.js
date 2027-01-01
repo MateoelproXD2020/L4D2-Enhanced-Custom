@@ -2,7 +2,9 @@
 
 (function initQueueMonitor() {
   const PANEL_ID = "l4d2-queue-monitor";
-  const AUTO_REFRESH_MS = 8000;
+  const LIVE_TICK_MS = 5000;
+  const FULL_SCAN_MAX_AGE_MS = 45000;
+  const LIVE_BACKOFF_MAX_MS = 30000;
 
   let queuePlayers = [];
   let currentMe = null;
@@ -23,6 +25,11 @@
   let sharedCount = 0;
   let queueStartedAt = 0;
   let queueTimerInterval = null;
+  let liveTimer = null;
+  let lastLiveCount = null;
+  let lastFullScanAt = 0;
+  let liveBackoffMs = LIVE_TICK_MS;
+  let liveInFlight = false;
 
   const ICONS = {
     queue: `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>`,
@@ -227,6 +234,7 @@
         <div class="qm-head__right">
           <span id="qm-queue-timer" class="qm-status-text" style="display:none;color:var(--l4d2-accent1);font-weight:700;"></span>
           <span id="qm-status-text" class="qm-status-text"></span>
+          <span id="qm-live" class="qm-live" title="La cola se consulta cada pocos segundos">EN VIVO</span>
           <button type="button" class="queue-monitor__refresh-btn" id="qm-refresh" title="Actualizar cola">
             ${ICONS.refresh}
           </button>
@@ -748,6 +756,12 @@
       queuePlayers = res.inQueuePlayers || [];
       currentMe = res.me || null;
       counts = res.count || { online: 0, in_game: 0, in_queue: 0 };
+      // Exponer contadores al banner Welcome (main.js los lee)
+      try {
+        window.__l4d2cCounts = { ...counts };
+        window.dispatchEvent(new CustomEvent("l4d2c-counts", { detail: counts }));
+      } catch (_) { /* ignore */ }
+      lastLiveCount = counts.in_queue ?? lastLiveCount;
       sharedCount = res.sharedCount || 0;
 
       const isMeInQueue = Boolean(currentMe?.isInQueue || document.querySelector("#playerpanel .queue"));
@@ -802,6 +816,8 @@
       }
 
       renderPanel();
+      lastFullScanAt = Date.now();
+      liveBackoffMs = LIVE_TICK_MS;
       const timeStr = new Date().toLocaleTimeString([], {
         hour: "2-digit",
         minute: "2-digit",
@@ -811,6 +827,8 @@
     } catch (err) {
       console.warn("L4D2 Custom: Queue scan error:", err);
       updateStatusText("Error al escanear");
+      lastFullScanAt = Date.now();
+      liveBackoffMs = Math.min(LIVE_BACKOFF_MAX_MS, Math.max(liveBackoffMs * 2, 10000));
     } finally {
       isScanning = false;
       const btn = document.getElementById("qm-refresh");
@@ -942,15 +960,76 @@
     );
 
     if (refreshTimer) clearInterval(refreshTimer);
-    refreshTimer = setInterval(() => {
-      if (!document.hidden && document.getElementById("playerpanel")) {
-        startScan(false);
+    refreshTimer = null;
+    if (liveTimer) clearTimeout(liveTimer);
+
+    // Un solo ciclo. El pulso pide solo el contador. La lista completa se pide
+    // si el número cambió, si el usuario actúa, o como mucho cada 45 s
+    // (alguien puede entrar y otro salir sin cambiar el total).
+    const armLive = (delay) => {
+      if (liveTimer) clearTimeout(liveTimer);
+      liveTimer = setTimeout(liveTick, delay);
+    };
+
+    async function liveTick() {
+      liveTimer = null;
+      if (document.hidden || !document.getElementById("playerpanel")) {
+        armLive(LIVE_TICK_MS);
+        return;
       }
-    }, AUTO_REFRESH_MS);
+      if (isScanning || liveInFlight) {
+        armLive(1000);
+        return;
+      }
+      if (!window.L4D2Api?.fetchCurrentMeAndCounts) {
+        armLive(LIVE_TICK_MS);
+        return;
+      }
+      const stale = Date.now() - lastFullScanAt >= FULL_SCAN_MAX_AGE_MS;
+      if (stale && lastFullScanAt) {
+        startScan(false);
+        armLive(LIVE_TICK_MS);
+        return;
+      }
+      liveInFlight = true;
+      const liveEl = document.getElementById("qm-live");
+      try {
+        const data = await window.L4D2Api.fetchCurrentMeAndCounts(true);
+        const n = data?.count?.in_queue;
+        liveBackoffMs = LIVE_TICK_MS;
+        if (Number.isFinite(n)) {
+          const badge = document.getElementById("qm-count");
+          if (badge) badge.textContent = String(Math.max(n, queuePlayers.length));
+          counts = { ...counts, ...(data.count || {}), in_queue: n };
+          try {
+            window.__l4d2cCounts = { ...counts };
+            window.dispatchEvent(new CustomEvent("l4d2c-counts", { detail: counts }));
+          } catch (_) { /* ignore */ }
+          const changed = lastLiveCount !== null && n !== lastLiveCount;
+          if (liveEl) {
+            liveEl.textContent = "EN VIVO";
+            liveEl.classList.toggle("is-changed", changed);
+          }
+          lastLiveCount = n;
+          if (changed) startScan(true);
+        }
+      } catch {
+        liveBackoffMs = Math.min(LIVE_BACKOFF_MAX_MS, liveBackoffMs * 2);
+        if (liveEl) liveEl.textContent = "RECONECTANDO";
+      } finally {
+        liveInFlight = false;
+        armLive(liveBackoffMs);
+      }
+    }
+
+    armLive(1200);
 
     let domTimer = null;
     let chatScanTimer = null;
     let stateScanTimer = null;
+    let lastChatScanAt = 0;
+    let pendingPanelMutation = false;
+    let pendingPlayersMutation = false;
 
     const getPlayerPanelMode = () => {
       const pp = document.getElementById("playerpanel");
@@ -965,46 +1044,69 @@
     lastObservedQueueCount = document.getElementById("_SyQObOa")?.textContent?.trim() || "";
     lastObservedPlayerPanelMode = getPlayerPanelMode();
 
+    const containsSelector = (node, selector) =>
+      node?.nodeType === 1 && (node.matches?.(selector) || node.querySelector?.(selector));
+
     const observer = new MutationObserver((mutations) => {
-      if (!domTimer) {
+      let panelChanged = false;
+      let playersChanged = false;
+      let hasChatUpdate = false;
+
+      for (const mutation of mutations) {
+        const target = mutation.target?.nodeType === 1 ? mutation.target : mutation.target?.parentElement;
+        if (target?.closest?.("#playerpanel, #_SyQObOa")) panelChanged = true;
+        if (target?.closest?.("#allplayers")) playersChanged = true;
+        if (target?.closest?.("#globalchat")) {
+          if (Array.from(mutation.addedNodes || []).some((node) => containsSelector(node, "._HGzDD00"))) {
+            hasChatUpdate = true;
+          }
+        }
+        for (const node of mutation.addedNodes || []) {
+          if (containsSelector(node, "#playerpanel, #_SyQObOa")) panelChanged = true;
+          if (containsSelector(node, "#allplayers")) playersChanged = true;
+        }
+      }
+
+      pendingPanelMutation ||= panelChanged;
+      pendingPlayersMutation ||= playersChanged;
+      if ((pendingPanelMutation || pendingPlayersMutation) && !domTimer) {
         domTimer = setTimeout(() => {
           domTimer = null;
-          if (document.getElementById("playerpanel") && !document.getElementById(PANEL_ID)) {
+          const refreshPanel = pendingPanelMutation;
+          const refreshPlayers = pendingPlayersMutation;
+          pendingPanelMutation = false;
+          pendingPlayersMutation = false;
+          if (refreshPanel && document.getElementById("playerpanel") && !document.getElementById(PANEL_ID)) {
             createPanelIfNeeded();
             renderPanel();
             startScan(true);
           }
-          injectAvoidButtonsOnPlayersList();
+          if (refreshPlayers) injectAvoidButtonsOnPlayersList();
         }, 200);
       }
 
-      // Immediately refresh when #playerpanel changes state (e.g., joined or left queue) or In Queue count changes
-      const currentQCount = document.getElementById("_SyQObOa")?.textContent?.trim() || "";
-      const currentMode = getPlayerPanelMode();
-      if (currentQCount !== lastObservedQueueCount || currentMode !== lastObservedPlayerPanelMode) {
-        lastObservedQueueCount = currentQCount;
-        lastObservedPlayerPanelMode = currentMode;
-        if (!stateScanTimer) {
-          stateScanTimer = setTimeout(() => {
-            stateScanTimer = null;
-            startScan(true);
-          }, 500);
+      if (panelChanged) {
+        const currentQCount = document.getElementById("_SyQObOa")?.textContent?.trim() || "";
+        const currentMode = getPlayerPanelMode();
+        if (currentQCount !== lastObservedQueueCount || currentMode !== lastObservedPlayerPanelMode) {
+          lastObservedQueueCount = currentQCount;
+          lastObservedPlayerPanelMode = currentMode;
+          if (!stateScanTimer) {
+            stateScanTimer = setTimeout(() => {
+              stateScanTimer = null;
+              startScan(true);
+            }, 500);
+          }
         }
       }
 
-      // Immediately refresh queue list if a #globalchat message with lobby/queue/game/online status arrives
-      const hasChatUpdate = mutations.some((m) =>
-        Array.from(m.addedNodes || []).some(
-          (n) =>
-            n.nodeType === 1 &&
-            (n.matches?.("._HGzDD00") || n.querySelector?.("._HGzDD00"))
-        )
-      );
       if (hasChatUpdate && !chatScanTimer) {
+        const wait = Math.max(8000, 15000 - (Date.now() - lastChatScanAt));
         chatScanTimer = setTimeout(() => {
           chatScanTimer = null;
-          startScan(false);
-        }, 700);
+          lastChatScanAt = Date.now();
+          if (!isScanning) startScan(false);
+        }, wait);
       }
     });
 

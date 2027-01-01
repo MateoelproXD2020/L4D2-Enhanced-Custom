@@ -175,6 +175,32 @@ async function handleAvoidNotification(namesText) {
   }
 }
 
+// --- Top-level synchronous listener registrations ---
+
+async function restoreExtensionIcon() {
+  try {
+    const { extIconChoice = "default", extIconDataUrl = "" } = await chrome.storage.local.get([
+      "extIconChoice",
+      "extIconDataUrl",
+    ]);
+    if (extIconChoice === "shotgun") {
+      await chrome.action.setIcon({ path: "icons/shotgun-logo.png" });
+    } else if (extIconChoice === "custom" && extIconDataUrl) {
+      await chrome.action.setIcon({ path: { 16: extIconDataUrl, 48: extIconDataUrl, 128: extIconDataUrl } });
+    } else {
+      await chrome.action.setIcon({
+        path: {
+          16: "icons/icon16.png",
+          48: "icons/icon48.png",
+          128: "icons/icon128.png",
+        },
+      });
+    }
+  } catch (err) {
+    console.warn("L4D2 Custom [BG]: no se pudo restaurar el icono:", err);
+  }
+}
+
 function isNewerVersion(latest, current) {
   const a = String(latest || "").split(".").map((n) => parseInt(n, 10) || 0);
   const b = String(current || "").split(".").map((n) => parseInt(n, 10) || 0);
@@ -193,20 +219,17 @@ async function checkGitHubUpdate() {
     const latest = String(data?.tag_name || "").replace(/^v/i, "").trim();
     const current = chrome.runtime.getManifest().version;
     if (latest && /^\d+\.\d+/.test(latest) && isNewerVersion(latest, current)) {
-      await chrome.storage.local.set({
-        latestUpdateInfo: {
-          version: latest,
-          url: data?.html_url || "https://github.com/MateoelproXD2020/L4D2-Enhanced-Custom/releases/latest",
-        },
-      });
+      const notes = String(data?.body || "").replace(/\r?\n/g, " ").trim();
+      const url = data?.html_url || "https://github.com/MateoelproXD2020/L4D2-Enhanced-Custom/releases/latest";
+      await chrome.storage.local.set({ latestUpdateInfo: { version: latest, url, notes } });
       const { lastNotifiedVer } = await chrome.storage.local.get("lastNotifiedVer");
       if (lastNotifiedVer !== latest) {
         await chrome.storage.local.set({ lastNotifiedVer: latest });
         await chrome.notifications.create(`gh_update_${Date.now()}`, {
           type: "basic",
           iconUrl: "icons/icon128.png",
-          title: "L4D2Center Enhanced Custom",
-          message: `¡He sacado nueva actualización! (v${latest}) Descárgala en GitHub.`,
+          title: "L4D2Center-Custom",
+          message: `¡Nueva actualización v${latest}! Descárgala en GitHub.`,
           priority: 2,
         });
       }
@@ -216,11 +239,10 @@ async function checkGitHubUpdate() {
   }
 }
 
-// --- Top-level synchronous listener registrations ---
-
 chrome.runtime.onInstalled.addListener(async (details) => {
   await ensureDefaultSettings();
   await syncAlarmWithStorage();
+  await restoreExtensionIcon();
   await checkGitHubUpdate();
   if (details?.reason === "update") {
     try {
@@ -228,8 +250,8 @@ chrome.runtime.onInstalled.addListener(async (details) => {
       await chrome.notifications.create(`updated_${Date.now()}`, {
         type: "basic",
         iconUrl: "icons/icon128.png",
-        title: "L4D2Center Enhanced Custom",
-        message: `¡He sacado nueva actualización! Ya tienes la v${ver}.`,
+        title: "L4D2Center-Custom",
+        message: `¡Actualizado a la v${ver}!`,
         priority: 1,
       });
     } catch {
@@ -241,6 +263,7 @@ chrome.runtime.onInstalled.addListener(async (details) => {
 chrome.runtime.onStartup.addListener(async () => {
   await ensureDefaultSettings();
   await syncAlarmWithStorage();
+  await restoreExtensionIcon();
   await checkGitHubUpdate();
 });
 
@@ -253,6 +276,9 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
 chrome.storage.onChanged.addListener(async (changes, namespace) => {
   if (namespace === "local" && changes.autoReady) {
     await setAutoReadyAlarm(Boolean(changes.autoReady.newValue));
+  }
+  if (namespace === "local" && (changes.extIconChoice || changes.extIconDataUrl)) {
+    await restoreExtensionIcon();
   }
 });
 

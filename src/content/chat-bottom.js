@@ -1,106 +1,175 @@
-// Los mensajes del chat global terminan en el borde inferior de su zona
+// Chat Global: usa el contenedor real de mensajes como única superficie de scroll.
+// Al iniciar se coloca al final, pero la lectura manual nunca es interrumpida.
 (function initChatBottom() {
-  let list = null, stick = true;
+  const ROW_SELECTOR = "._HGzDD00";
+  let chat = null;
+  let list = null;
+  let scrollHost = null;
+  let chatObserver = null;
+  let bodyObserver = null;
+  let sizeObserver = null;
+  let scheduled = false;
+  let stickToBottom = true;
+  let settleFrames = 0;
 
-  // La lista es el elemento con más hijos que tienen avatar
-  function findList(chat) {
-    let best = null, most = 2;
-    for (const el of [chat, ...chat.querySelectorAll("*")]) {
-      if (el.children.length <= most) continue;
-      const rows = [...el.children].filter((c) => c.querySelector("img")).length;
-      if (rows > most) [best, most] = [el, rows];
+  function findMessageList(root) {
+    const rows = root.querySelectorAll(ROW_SELECTOR);
+    if (!rows.length) return root.querySelector("#globalchat") || null;
+
+    // La lista es el padre inmediato común de las filas de mensajes.
+    let candidate = rows[0].parentElement;
+    while (candidate && candidate !== root && !Array.from(rows).every((row) => candidate.contains(row))) {
+      candidate = candidate.parentElement;
     }
-    return best;
+    return candidate || rows[0].parentElement || root.querySelector("#globalchat");
   }
 
-  const isBlank = (el) =>
-    !el.textContent.trim() && !el.matches("img,input,textarea,button") && !el.querySelector("img,input,textarea,button,svg");
+  function getLastMessage() {
+    if (!list) return null;
+    const rows = list.querySelectorAll(ROW_SELECTOR);
+    return rows[rows.length - 1] || null;
+  }
 
-  // Mide cuánto tapan el título (arriba) y la caja de escribir (abajo) a la lista,
-  // y recorta/acolcha la lista para que ningún mensaje quede por debajo de ellos.
-  function guardOverlays(chat) {
-    const lr = list.getBoundingClientRect();
-    if (!lr.height) return 0;
-    let top = 0, bottom = 0;
+  function distanceFromBottom(el) {
+    if (!el) return Infinity;
+    return Math.max(0, el.scrollHeight - el.clientHeight - el.scrollTop);
+  }
 
-    let card = chat;
-    for (let i = 0; i < 3 && card.parentElement; i++) card = card.parentElement;
-    const title = [...card.querySelectorAll("*")].find(
-      (el) => !el.children.length && el.textContent.trim().toLowerCase() === "global chat"
-    );
-    if (title) {
-      const tr = title.getBoundingClientRect();
-      const over = tr.bottom + 6 - lr.top;
-      if (over > 0 && tr.top < lr.bottom) top = Math.ceil(over);
+  function syncScrollHost() {
+    // No delegar el scroll a un ancestro genérico: puede ser un wrapper que no
+    // tenga el alto limitado y por eso no permita subir a mensajes anteriores.
+    const next = list;
+    if (!next) return;
+    if (scrollHost && scrollHost !== next) {
+      scrollHost.classList.remove("l4d2c-chat-scroll-host", "l4d2c-chat-message-list", "l4d2c-scroll");
+      sizeObserver?.unobserve(scrollHost);
     }
+    scrollHost = next;
+    scrollHost.classList.add("l4d2c-chat-scroll-host", "l4d2c-chat-message-list", "l4d2c-scroll", "l4d2c-grow");
+    sizeObserver?.observe(scrollHost);
+  }
 
-    const field = document.getElementById("chatfield");
-    if (field) {
-      const fr = (field.parentElement || field).getBoundingClientRect();
-      const over = lr.bottom - fr.top;
-      if (over > 0 && fr.bottom > lr.top) bottom = Math.ceil(over);
+  // La web deja relleno vacío después del último mensaje: se colapsa.
+  function collapseTail() {
+    for (let el = getLastMessage()?.nextElementSibling; el; el = el.nextElementSibling) {
+      const media = "img, video, input, textarea, button, iframe, svg, canvas";
+      if (el.textContent.trim() || el.matches(media) || el.querySelector(media)) continue;
+      for (const prop of ["height", "min-height", "margin", "padding", "border-width"]) {
+        el.style.setProperty(prop, "0", "important");
+      }
+      el.style.setProperty("flex", "0 0 0", "important");
+      el.style.setProperty("overflow", "hidden", "important");
     }
+  }
 
-    if (top || bottom) {
-      list.style.setProperty("clip-path", `inset(${top}px 0 ${bottom}px 0)`);
-      list.style.setProperty("padding-bottom", `${bottom + 6}px`, "important");
-    } else {
-      list.style.removeProperty("clip-path");
-      list.style.removeProperty("padding-bottom");
+  function scrollToBottom() {
+    if (!scrollHost?.isConnected || !list?.isConnected) return;
+    scrollHost.scrollTop = Math.max(0, scrollHost.scrollHeight - scrollHost.clientHeight);
+    const last = getLastMessage();
+    if (last) {
+      const hostRect = scrollHost.getBoundingClientRect();
+      const lastRect = last.getBoundingClientRect();
+      const overflow = lastRect.bottom - hostRect.bottom;
+      if (overflow > 1) scrollHost.scrollTop += overflow + 2;
     }
-    return bottom ? bottom + 6 : 0;
   }
 
   function apply() {
-    const chat = document.querySelector("#globalchat");
-    if (!chat) return;
-    const found = findList(chat);
+    if (!chat?.isConnected) return;
+    const found = list?.isConnected && chat.contains(list) ? list : findMessageList(chat);
     if (!found) return;
-    if (found !== list) [list, stick] = [found, true];
-    list.classList.add("l4d2c-msgs");
-    if (stick) {
-      list.style.removeProperty("height");
-      list.style.removeProperty("flex");
-    }
-    // Se recalcula: un hueco oculto antes puede tener ya contenido
-    chat.querySelectorAll(".l4d2c-gap").forEach((el) => el.classList.remove("l4d2c-gap"));
 
-    // Toda la cadena hasta #globalchat llena el alto; se quitan huecos debajo
-    for (let el = list; el !== chat; el = el.parentElement) {
-      el.classList.add("l4d2c-fill");
-      el.parentElement.classList.add("l4d2c-stack");
-      for (let next = el.nextElementSibling; next; next = next.nextElementSibling) {
-        if (isBlank(next)) next.classList.add("l4d2c-gap");
+    if (found !== list) {
+      if (list) list.classList.remove("l4d2c-chat-scroll-host", "l4d2c-chat-message-list", "l4d2c-scroll", "l4d2c-grow");
+      list = found;
+      stickToBottom = true;
+      settleFrames = 0;
+    }
+
+    list.classList.add("l4d2c-chat-scroll-host", "l4d2c-chat-message-list", "l4d2c-scroll", "l4d2c-grow");
+    syncScrollHost();
+    collapseTail();
+
+    if (stickToBottom) {
+      scrollToBottom();
+      // Dos frames permiten que la web termine de pintar filas, avatares y fuentes.
+      if (settleFrames < 2) {
+        settleFrames++;
+        requestAnimationFrame(() => {
+          if (stickToBottom && list?.isConnected) scrollToBottom();
+        });
       }
     }
-    for (let last = list.lastElementChild; last && isBlank(last); last = last.previousElementSibling) {
-      last.classList.add("l4d2c-gap");
-    }
-    // Último mensaje real: lo que quede debajo sin texto es relleno
-    const last = [...list.children].filter((c) => c.querySelector("img") && c.textContent.trim()).pop();
-    if (!last) return;
-    for (let next = last.nextElementSibling; next; next = next.nextElementSibling) {
-      if (!next.textContent.trim()) next.classList.add("l4d2c-gap");
-    }
-    last.style.setProperty("margin-bottom", "0", "important");
-    const reserved = guardOverlays(chat);
-    if (!stick) return;
-
-    // Baja la lista y cualquier contenedor con scroll propio
-    for (let el = list; el && el !== chat.parentElement; el = el.parentElement) {
-      el.scrollTop = el.scrollHeight;
-    }
-    // Si queda relleno dentro de la lista, deja el último mensaje justo sobre la caja de escribir
-    const extra = list.getBoundingClientRect().bottom - reserved - last.getBoundingClientRect().bottom - 4;
-    if (extra > 0) list.scrollTop -= extra;
   }
 
-  // Si subes a leer mensajes antiguos, no te arrastra abajo
-  document.addEventListener("scroll", (e) => {
-    if (e.target !== list) return;
-    const last = [...list.children].filter((c) => c.querySelector("img") && c.textContent.trim()).pop();
-    stick = Boolean(last) && last.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom < 60;
-  }, true);
+  function scheduleApply() {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(() => {
+      scheduled = false;
+      settleFrames = 0;
+      apply();
+    });
+  }
 
-  setInterval(apply, 500);
+  function onScroll(event) {
+    if (!scrollHost?.isConnected || event.target !== scrollHost) return;
+    stickToBottom = distanceFromBottom(scrollHost) < 48;
+  }
+
+  function onWheel(event) {
+    if (!scrollHost || !scrollHost.contains(event.target)) return;
+    if (event.deltaY < 0) stickToBottom = false;
+  }
+
+  function onKeyDown(event) {
+    if (!scrollHost || !scrollHost.contains(event.target)) return;
+    if (["ArrowUp", "PageUp", "Home"].includes(event.key)) stickToBottom = false;
+    if (["ArrowDown", "PageDown", "End"].includes(event.key)) {
+      requestAnimationFrame(() => {
+        if (scrollHost && distanceFromBottom(scrollHost) < 48) stickToBottom = true;
+      });
+    }
+  }
+
+  function attachChat() {
+    const found = document.querySelector("#globalchat");
+    if (!found || found === chat) return;
+
+    chatObserver?.disconnect();
+    sizeObserver?.disconnect();
+    scrollHost?.classList.remove("l4d2c-chat-scroll-host", "l4d2c-chat-message-list", "l4d2c-scroll", "l4d2c-grow");
+    chat = found;
+    list = null;
+    scrollHost = null;
+    stickToBottom = true;
+    settleFrames = 0;
+    scheduleApply();
+
+    chatObserver = new MutationObserver((records) => {
+      if (records.some((record) => record.addedNodes.length || record.removedNodes.length)) scheduleApply();
+    });
+    chatObserver.observe(chat, { childList: true, subtree: true });
+
+    if (typeof ResizeObserver !== "undefined") {
+      sizeObserver = new ResizeObserver(() => {
+        if (stickToBottom) scheduleApply();
+      });
+      sizeObserver.observe(chat);
+    }
+  }
+
+  document.addEventListener("scroll", onScroll, true);
+  document.addEventListener("wheel", onWheel, { capture: true, passive: true });
+  document.addEventListener("keydown", onKeyDown, true);
+
+  attachChat();
+  if (document.body) {
+    bodyObserver = new MutationObserver(attachChat);
+    bodyObserver.observe(document.body, { childList: true, subtree: true });
+  }
+  window.addEventListener("resize", scheduleApply, { passive: true });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && stickToBottom) scheduleApply();
+  });
 })();

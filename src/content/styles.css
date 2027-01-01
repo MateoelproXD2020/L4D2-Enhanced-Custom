@@ -1544,10 +1544,13 @@ body.streamer-mode #_Ft58-yk:hover {
 }
 
 .qm-main {
-  max-height: 360px;
+  max-height: min(70vh, 920px);
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 4px 0;
+  scrollbar-width: none;
 }
+.qm-main::-webkit-scrollbar { width: 0 !important; height: 0 !important; display: none !important; }
 
 .qm-list {
   display: flex;
@@ -2316,7 +2319,13 @@ body.streamer-mode #_Ft58-yk:hover {
 }
 
 div.newlook.l4d2c-hero-enhanced.has-custom-banner {
-  background-image: linear-gradient(120deg, rgba(12, 14, 18, 0.88) 0%, rgba(12, 14, 18, 0.65) 60%, rgba(12, 14, 18, 0.45) 100%), var(--l4d2c-custom-banner) !important;
+  /* La solidez solo modifica la capa oscura; la imagen queda siempre intacta. */
+  background-image:
+    linear-gradient(120deg,
+      color-mix(in srgb, rgba(12, 14, 18, 0.88) var(--l4d2c-welcome-solidity, 100%), transparent) 0%,
+      color-mix(in srgb, rgba(12, 14, 18, 0.65) var(--l4d2c-welcome-solidity, 100%), transparent) 60%,
+      color-mix(in srgb, rgba(12, 14, 18, 0.45) var(--l4d2c-welcome-solidity, 100%), transparent) 100%),
+    var(--l4d2c-custom-banner) !important;
   background-size: cover !important;
   background-position: center !important;
 }
@@ -2330,7 +2339,10 @@ div.newlook.l4d2c-hero-enhanced.has-custom-video::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(120deg, rgba(12, 14, 18, 0.84) 0%, rgba(12, 14, 18, 0.58) 60%, rgba(12, 14, 18, 0.38) 100%);
+  background: linear-gradient(120deg,
+    color-mix(in srgb, rgba(12, 14, 18, 0.84) var(--l4d2c-welcome-solidity, 100%), transparent) 0%,
+    color-mix(in srgb, rgba(12, 14, 18, 0.58) var(--l4d2c-welcome-solidity, 100%), transparent) 60%,
+    color-mix(in srgb, rgba(12, 14, 18, 0.38) var(--l4d2c-welcome-solidity, 100%), transparent) 100%);
   z-index: 0;
   pointer-events: none;
 }
@@ -2703,13 +2715,86 @@ html.l4d2c-blur-streams body :is(.broad, .broadcasts) :is(.newlook, .search, .qu
 .l4d2-avatar-dropdown { z-index: 1001 !important; }
 
 .l4d2c-hidden-section { display: none !important; }
-.l4d2c-gear, .l4d2c-settings button {
+.l4d2c-gear, .l4d2c-settings button, .l4d2c-reload-fab {
   cursor: pointer; padding: 6px 10px; border-radius: 9px; font-size: 12px; color: #fff;
   background: #17111f; border: 1px solid var(--l4d2-accent1, #ff2a85);
 }
-.l4d2c-gear { position: fixed; right: 12px; bottom: 52px; z-index: 9999; }
+
+/* Dock: tuerca + recargar posiciones (esquina inferior derecha) */
+.l4d2c-tool-dock {
+  position: fixed;
+  right: 12px;
+  bottom: 52px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  border-radius: 14px;
+  /* Ocultos cuando el cursor no está encima */
+  opacity: 0.18;
+  transform: translateY(6px);
+  filter: saturate(0.7);
+  transition:
+    opacity 0.28s ease,
+    transform 0.28s ease,
+    filter 0.28s ease,
+    box-shadow 0.28s ease;
+  pointer-events: auto;
+}
+.l4d2c-tool-dock:hover,
+.l4d2c-tool-dock:focus-within {
+  opacity: 1;
+  transform: translateY(0);
+  filter: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.l4d2c-gear,
+.l4d2c-reload-fab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition:
+    transform 0.25s ease,
+    background 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+.l4d2c-gear-icon,
+.l4d2c-reload-icon {
+  display: inline-block;
+  font-size: 14px;
+  line-height: 1;
+  transition: transform 0.45s ease;
+}
+.l4d2c-gear:hover,
+.l4d2c-reload-fab:hover {
+  transform: translateY(-2px) scale(1.05);
+  background: #22182e;
+  border-color: #ff5aa8;
+  box-shadow: 0 0 14px rgba(255, 42, 133, 0.45);
+}
+.l4d2c-gear:hover .l4d2c-gear-icon {
+  transform: rotate(90deg);
+}
+.l4d2c-reload-fab:hover .l4d2c-reload-icon {
+  transform: rotate(-180deg);
+}
+.l4d2c-reload-fab.l4d2c-reload-spin .l4d2c-reload-icon {
+  animation: l4d2c-spin 0.55s ease;
+}
+@keyframes l4d2c-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-360deg); }
+}
+
+/* La tuerca ya no se posiciona sola: vive dentro del dock */
+.l4d2c-gear { position: static; }
 .l4d2c-settings {
-  position: fixed; right: 12px; bottom: 92px; z-index: 10000; width: 290px; max-height: 70vh; overflow-y: auto;
+  position: fixed; right: 12px; bottom: 100px; z-index: 10000; width: 290px; max-height: 70vh; overflow-y: auto;
   padding: 12px; border-radius: 14px; font-size: 13px; color: #fff; background: #17111f;
   border: 1px solid var(--l4d2-accent1, #ff2a85); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
 }
@@ -2830,9 +2915,10 @@ html body .l4d2c-unclip:not(#_):not(#__) {
   contain: none !important; content-visibility: visible !important; will-change: auto !important;
 }
 
-/* Los paneles movidos quedan anclados a la página y se desplazan con ella */
-html body .l4d2c-floating.l4d2c-floating:not(#_):not(#__) { position: absolute !important; }
-html body .l4d2c-drag-handle { position: absolute; }
+/* Coordenadas de viewport: siempre fixed (no absolute). Absolute desplazaba
+   los paneles al recargar según el scroll y obligaba a Soltar/Fijar de nuevo. */
+html body .l4d2c-floating.l4d2c-floating:not(#_):not(#__) { position: fixed !important; }
+html body .l4d2c-drag-handle { position: fixed !important; }
 html body .l4d2c-unclip:not(#_):not(#__) { overflow: visible !important; }
 
 .l4d2c-ghost { visibility: hidden; pointer-events: none; box-sizing: border-box; max-width: 100%; }
@@ -2900,123 +2986,504 @@ html body .l4d2c-float-bar.l4d2c-floating:not(#_):not(#__) {
   overflow: visible !important; height: auto !important; flex-wrap: wrap !important;
 }
 
-.l4d2c-prof-card {
-  width: 100%;
-  grid-column: 1 / -1;
-  margin-bottom: 18px;
+/* Con el panel de partida o Create/Join Party abierto:
+   los flotantes (banner, chat, etc.) no tapan la UI de party */
+html body .l4d2c-under-match.l4d2c-under-match:not(#_):not(#__),
+html body.l4d2c-match-open .l4d2c-drag-handle,
+html body.l4d2c-match-open [class*="l4d2c-grip"],
+html body.l4d2c-match-open [class*="l4d2c-resize"],
+html body.l4d2c-party-open .l4d2c-drag-handle,
+html body.l4d2c-party-open [class*="l4d2c-grip"],
+html body.l4d2c-party-open [class*="l4d2c-resize"] { visibility: hidden !important; }
+
+/* Todos los paneles flotantes bajan cuando hay Create/Join Party o partida abierta */
+html body.l4d2c-party-open .l4d2c-floating.l4d2c-floating:not(.l4d2c-has-match):not(#_):not(#__),
+html body.l4d2c-match-open .l4d2c-floating.l4d2c-floating:not(.l4d2c-has-match):not(#_):not(#__),
+html body .l4d2c-under-match.l4d2c-under-match:not(#_):not(#__) {
+  z-index: 1 !important;
+  pointer-events: none !important;
+  opacity: 0.12 !important;
+  filter: grayscale(0.35) !important;
 }
 
-.l4d2c-prof-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12px;
+html body .l4d2c-has-match.l4d2c-has-match:not(#_):not(#__) {
+  z-index: 9800 !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  filter: none !important;
 }
 
-.l4d2c-prof-head h3 {
-  margin: 0;
-  font-size: 15px;
+html body.l4d2c-match-open .l4d2c-dock,
+html body.l4d2c-party-open .l4d2c-dock { visibility: hidden !important; }
+
+/* Superficie Create/Join Party por encima de paneles flotantes (z 9000) */
+html body .l4d2c-party-surface.l4d2c-party-surface:not(#_):not(#__),
+html body.l4d2c-party-open .private,
+html body.l4d2c-party-open .modal,
+html body.l4d2c-party-open .modal-dialog,
+html body.l4d2c-party-open .modal-content,
+html body.l4d2c-party-open [class*="private"] {
+  z-index: 10000 !important;
+  isolation: isolate !important;
+}
+html body.l4d2c-party-open .modal-backdrop {
+  z-index: 9990 !important;
 }
 
-.l4d2c-prof-nick-btn {
-  padding: 5px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--l4d2-border-color);
-  background: var(--l4d2-bg-color);
-  color: var(--l4d2-text-color);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
+/* Chat flotante: los mensajes solo ocupan el hueco sobre la caja de escribir */
+html body .l4d2c-float-chat div:has(> #globalchat):not(#_):not(#__):not(#___) {
+  position: relative !important; flex: 1 1 0 !important; min-height: 0 !important; overflow: hidden !important;
+}
+html body .l4d2c-float-chat #globalchat:not(#_):not(#__):not(#___) {
+  position: absolute !important; inset: 0 !important; height: auto !important; max-height: none !important;
+}
+html body .l4d2c-float-chat div:has(> #chatfield):not(#_):not(#__):not(#___) { flex: 0 0 auto !important; }
+
+
+/* Banner opacity: tint the panel color without replacing its custom image/video. */
+html body .l4d2c-hero-enhanced:not(#_):not(#__) {
+  background-color: color-mix(in srgb, var(--l4d2-top-color, var(--l4d2-panel-color, #17111f)) var(--l4d2c-welcome-solidity, 100%), transparent) !important;
 }
 
-.l4d2c-prof-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr 2fr;
-  gap: 12px;
+/* v3.56 — compactar el flujo cuando se sueltan paneles */
+html body .l4d2c-ghost {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html body .l4d2c-empty:not(#_):not(#__):not(#___) {
+  background: transparent !important;
+  box-shadow: none !important;
+  border-color: transparent !important;
 }
 
-.l4d2c-prof-box {
-  background: var(--l4d2-bg-color);
-  border: 1px solid var(--l4d2-border-color);
-  border-radius: 10px;
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+/* v3.56 — chat: ajustar el alto al panel y mantener el último mensaje abajo */
+html body .l4d2c-msgs:not(#_):not(#__):not(#___) {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-end !important;
+  align-items: stretch !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  padding-block-end: 0 !important;
+  margin-block-end: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  box-sizing: border-box !important;
+  scrollbar-gutter: stable;
+}
+html body .l4d2c-msgs:not(#_):not(#__):not(#___) > * {
+  flex: 0 0 auto !important;
+}
+html body .l4d2c-msgs:not(#_):not(#__):not(#___) > :first-child {
+  margin-block-start: auto !important;
+}
+html body .l4d2c-float-chat:not(#_):not(#__):not(#___),
+html body .l4d2c-float-chat .chat-content:not(#_):not(#__):not(#___),
+html body .l4d2c-float-chat #globalchat:not(#_):not(#__):not(#___) {
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  box-sizing: border-box !important;
 }
 
-.l4d2c-prof-lbl {
-  font-size: 12px;
-  font-weight: 700;
-  opacity: 0.75;
+/* v3.56 — animación sutil en botones y opciones al pasar el cursor */
+body.l4d2c-themed :is(
+  button:not(:disabled),
+  .btn,
+  .home__btn_red,
+  .home__btn,
+  .qm-mode-bar__btn,
+  .queue-monitor__action-btn,
+  .l4d2c-sidebar__link,
+  .l4d2c-settings button:not(:disabled),
+  .l4d2c-dock button,
+  .l4d2c-gear,
+  .mh-card__demo-btn,
+  .mh-card__profile-btn,
+  .l4d2-btn-ac,
+  .l4d2-btn-history
+) {
+  transition: transform 180ms cubic-bezier(.2,.75,.25,1),
+              box-shadow 180ms ease,
+              filter 180ms ease,
+              border-color 180ms ease !important;
+  transform-origin: center;
+}
+body.l4d2c-themed :is(
+  button:not(:disabled),
+  .btn,
+  .home__btn_red,
+  .home__btn,
+  .qm-mode-bar__btn,
+  .queue-monitor__action-btn,
+  .l4d2c-sidebar__link,
+  .l4d2c-settings button:not(:disabled),
+  .l4d2c-dock button,
+  .l4d2c-gear,
+  .mh-card__demo-btn,
+  .mh-card__profile-btn,
+  .l4d2-btn-ac,
+  .l4d2-btn-history
+):hover {
+  transform: translateY(-2px) scale(1.015) !important;
+  filter: brightness(1.08) !important;
+  box-shadow: 0 7px 18px color-mix(in srgb, var(--l4d2-accent1, #ff2a85) 22%, transparent) !important;
+}
+body.l4d2c-themed :is(
+  button:not(:disabled),
+  .btn,
+  .home__btn_red,
+  .home__btn,
+  .qm-mode-bar__btn,
+  .queue-monitor__action-btn,
+  .l4d2c-sidebar__link,
+  .l4d2c-settings button:not(:disabled),
+  .l4d2c-dock button,
+  .l4d2c-gear,
+  .mh-card__demo-btn,
+  .mh-card__profile-btn,
+  .l4d2-btn-ac,
+  .l4d2-btn-history
+):active {
+  transform: translateY(0) scale(.985) !important;
+}
+.l4d2c-settings > label {
+  border-radius: 7px;
+  padding: 3px 5px;
+  transition: background-color 160ms ease, transform 160ms ease, color 160ms ease;
+}
+.l4d2c-settings > label:hover {
+  background: color-mix(in srgb, var(--l4d2-accent1, #ff2a85) 10%, transparent);
+  transform: translateX(3px);
+}
+@media (prefers-reduced-motion: reduce) {
+  body.l4d2c-themed :is(button, .btn, .home__btn_red, .home__btn, .qm-mode-bar__btn,
+    .queue-monitor__action-btn, .l4d2c-sidebar__link, .l4d2c-settings button,
+    .l4d2c-dock button, .l4d2c-gear, .mh-card__demo-btn, .mh-card__profile-btn,
+    .l4d2-btn-ac, .l4d2-btn-history),
+  .l4d2c-settings > label {
+    transition: none !important;
+  }
 }
 
-.l4d2c-prof-big {
-  font-size: 24px;
-  color: var(--l4d2-accent1);
+
+/* v3.57 — Chat scrollable de verdad, anclado abajo sin bloquear el scroll manual */
+html body .l4d2c-float-chat .l4d2c-chat-scroll-host:not(#_):not(#__):not(#___) {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+  scrollbar-width: thin !important;
+  touch-action: pan-y !important;
+}
+html body .l4d2c-float-chat .l4d2c-chat-message-list:not(#_):not(#__):not(#___) {
+  display: flex !important;
+  flex: 0 0 auto !important;
+  flex-direction: column !important;
+  justify-content: flex-end !important;
+  align-items: stretch !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 100% !important;
+  height: auto !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 0 2px !important;
+  box-sizing: border-box !important;
+  overflow: visible !important;
+}
+html body .l4d2c-float-chat .l4d2c-chat-message-list > * {
+  flex: 0 0 auto !important;
+}
+html body .l4d2c-float-chat .l4d2c-chat-message-list > :first-child {
+  margin-block-start: auto !important;
+}
+html body .l4d2c-float-chat .l4d2c-chat-scroll-host::-webkit-scrollbar {
+  display: block !important;
+  width: 6px !important;
+}
+html body .l4d2c-float-chat .l4d2c-chat-scroll-host::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--l4d2-accent1, #ff2a85) 55%, transparent) !important;
+  border-radius: 8px !important;
+}
+html body .l4d2c-float-chat .l4d2c-chat-scroll-host::-webkit-scrollbar-track {
+  background: transparent !important;
 }
 
-.l4d2c-prof-sub {
-  font-size: 12px;
-  opacity: 0.7;
+/* v3.57 — la lista de la cola rellena el panel redimensionado */
+html body #l4d2-queue-monitor.l4d2c-floating:not(#_):not(#__):not(#___) {
+  display: flex !important;
+  flex-direction: column !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+html body #l4d2-queue-monitor.l4d2c-floating .qm-main {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  height: auto !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  box-sizing: border-box !important;
+  scrollbar-width: thin !important;
+}
+html body #l4d2-queue-monitor.l4d2c-floating .qm-list {
+  min-height: 100% !important;
+  box-sizing: border-box !important;
+}
+html body #l4d2-queue-monitor.l4d2c-floating .qm-main::-webkit-scrollbar {
+  display: block !important;
+  width: 6px !important;
+}
+html body #l4d2-queue-monitor.l4d2c-floating .qm-main::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--l4d2-accent1, #ff2a85) 55%, transparent) !important;
+  border-radius: 8px !important;
+}
+html body .l4d2c-float-queue:not(#_):not(#__):not(#___) {
+  display: flex !important;
+  flex-direction: column !important;
+  min-height: 0 !important;
+}
+html body .l4d2c-float-queue .queue {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+}
+/* Si la lista también es el scroller, conserva sus dos funciones sin anular overflow. */
+html body .l4d2c-float-chat .l4d2c-chat-scroll-host.l4d2c-chat-message-list:not(#_):not(#__):not(#___) {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
 }
 
-.l4d2c-prof-list {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  font-size: 12px;
+/* v3.58 — geometría flotante coherente: todas las coordenadas son de viewport */
+html body .l4d2c-floating.l4d2c-floating:not(#_):not(#__) {
+  position: fixed !important;
+  left: var(--float-x) !important;
+  top: var(--float-y) !important;
+}
+html body .l4d2c-drag-handle:not(#_):not(#__) { position: fixed !important; }
+html body .l4d2c-grip:not(#_):not(#__) { position: fixed !important; }
+
+/* v3.58 — chat: la lista de mensajes es el propio scroller, no un wrapper externo */
+html body .l4d2c-float-chat .l4d2c-chat-scroll-host:not(#_):not(#__):not(#___) {
+  display: flex !important;
+  flex: 1 1 0 !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+  touch-action: pan-y !important;
+  scrollbar-width: thin !important;
+  box-sizing: border-box !important;
+}
+html body .l4d2c-float-chat .l4d2c-chat-message-list:not(#_):not(#__):not(#___) > * {
+  flex: 0 0 auto !important;
+}
+html body .l4d2c-float-chat .l4d2c-chat-message-list:not(#_):not(#__):not(#___) > :first-child {
+  margin-block-start: auto !important;
+}
+html body .l4d2c-float-chat .l4d2c-chat-scroll-host::-webkit-scrollbar {
+  display: block !important;
+  width: 7px !important;
+}
+html body .l4d2c-float-chat .l4d2c-chat-scroll-host::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--l4d2-accent1, #ff2a85) 60%, transparent) !important;
+  border-radius: 8px !important;
+}
+html body .l4d2c-float-chat .l4d2c-chat-scroll-host::-webkit-scrollbar-track {
+  background: transparent !important;
 }
 
-.l4d2c-prof-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+/* v3.58 — cola: el encabezado conserva su alto y la lista ocupa el resto */
+html body #l4d2-queue-monitor.l4d2c-floating:not(#_):not(#__):not(#___) {
+  display: flex !important;
+  flex-direction: column !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+html body #l4d2-queue-monitor.l4d2c-floating .qm-head,
+html body #l4d2-queue-monitor.l4d2c-floating .queue-monitor__alert,
+html body #l4d2-queue-monitor.l4d2c-floating .qm-info-banner,
+html body #l4d2-queue-monitor.l4d2c-floating .qm-mode-bar,
+html body #l4d2-queue-monitor.l4d2c-floating .qm-party-filter-bar {
+  flex: 0 0 auto !important;
+}
+html body #l4d2-queue-monitor.l4d2c-floating .qm-main {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  flex-direction: column !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  padding-block: 4px !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  box-sizing: border-box !important;
+}
+html body #l4d2-queue-monitor.l4d2c-floating .qm-list {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  flex-direction: column !important;
+  min-height: 100% !important;
+  height: auto !important;
+  box-sizing: border-box !important;
+}
+html body #l4d2-queue-monitor.l4d2c-floating .qm-main::-webkit-scrollbar {
+  display: block !important;
+  width: 7px !important;
+}
+html body #l4d2-queue-monitor.l4d2c-floating .qm-main::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--l4d2-accent1, #ff2a85) 60%, transparent) !important;
+  border-radius: 8px !important;
 }
 
-.l4d2c-prof-row .dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  display: inline-block;
+/* La cola original también debe repartir el alto cuando se ha soltado como panel */
+html body #playerpanel.l4d2c-floating:not(#_):not(#__):not(#___) {
+  display: flex !important;
+  flex-direction: column !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+html body #playerpanel.l4d2c-floating .queue {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+html body .l4d2c-float-chat .l4d2c-chat-scroll-host.l4d2c-chat-message-list:not(#_):not(#__):not(#___) {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  justify-content: flex-start !important;
 }
 
-.l4d2c-prof-row .dot.win { background: #4ade80; }
-.l4d2c-prof-row .dot.loss { background: #f87171; }
-.l4d2c-prof-row .muted { opacity: 0.65; font-size: 11px; }
-
-.l4d2c-prof-row-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
+/* v3.59 — scrollbar del chat invisible; la rueda sigue funcionando */
+html body .l4d2c-float-chat .l4d2c-chat-scroll-host:not(#_):not(#__):not(#___),
+html body .l4d2c-float-chat .chat-content,
+html body .l4d2c-scroll {
+  scrollbar-width: none !important;
+  scrollbar-color: transparent transparent !important;
+}
+html body .l4d2c-float-chat .l4d2c-chat-scroll-host::-webkit-scrollbar,
+html body .l4d2c-float-chat .chat-content::-webkit-scrollbar,
+html body .l4d2c-scroll::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  background: transparent !important;
 }
 
-.l4d2c-prof-gid {
+/* v3.59 — la cola crece con los jugadores y, si no cabe, se desplaza sin barra */
+html body #l4d2-queue-monitor:not(.l4d2c-floating) .qm-main {
+  max-height: min(70vh, 920px) !important;
+  height: auto !important;
+  overflow-y: auto !important;
+  scrollbar-width: none !important;
+}
+html body #l4d2-queue-monitor .qm-list {
+  height: auto !important;
+  min-height: 0 !important;
+}
+html body #l4d2-queue-monitor.l4d2c-floating .qm-main,
+html body #playerpanel.l4d2c-floating .queue {
+  scrollbar-width: none !important;
+}
+html body #l4d2-queue-monitor.l4d2c-floating .qm-main::-webkit-scrollbar,
+html body #l4d2-queue-monitor .qm-main::-webkit-scrollbar,
+html body #playerpanel.l4d2c-floating .queue::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+.qm-live {
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
   font-size: 10px;
-  opacity: 0.55;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  padding-left: 14px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  color: #fff;
+  background: #16a34a;
+}
+.qm-live.is-changed {
+  background: var(--l4d2-accent1, #ff2a85);
 }
 
-.l4d2c-prof-bar {
-  width: 100%;
-  height: 5px;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.1);
-  overflow: hidden;
-  margin: 2px 0;
+/* Paneles y chat que taparían la ventana de party */
+html body .l4d2c-party-hide.l4d2c-party-hide:not(#_):not(#__):not(#___),
+html body .l4d2c-party-hide.l4d2c-party-hide:not(#_):not(#__):not(#___) * {
+  visibility: hidden !important; pointer-events: none !important;
 }
 
-.l4d2c-prof-bar-fill {
-  height: 100%;
-  border-radius: 9999px;
+/* Las ventanas de la web (Create/Join Party, etc.) son .modal hijas de <body> con z-index 1055.
+   Van por encima de los paneles flotantes (9000) sin depender de ninguna detección. */
+html body > .modal.modal.modal:not(#_):not(#__):not(#___) { z-index: 2147483000 !important; }
+html body > .modal-backdrop.modal-backdrop:not(#_):not(#__):not(#___) { z-index: 2147482999 !important; }
+
+/* Chat flotante: el último mensaje termina justo encima de la caja */
+html body .l4d2c-float-chat #globalchat:not(#_):not(#__):not(#___)::after { content: none !important; }
+html body .l4d2c-float-chat #globalchat:not(#_):not(#__):not(#___) { padding-bottom: 2px !important; }
+html body .l4d2c-float-chat #globalchat > ._HGzDD00:last-of-type:not(#_):not(#__):not(#___) { margin-bottom: 0 !important; }
+
+/* Menú tuerca: agrupa los botones flotantes */
+.l4d2c-menu-toggle {
+  position: fixed; right: 12px; bottom: 12px; z-index: 10001; width: 42px; height: 42px; padding: 0;
+  display: grid; place-items: center; cursor: pointer; border-radius: 50%; font-size: 22px; line-height: 1;
+  color: #fff; background: #17111f; border: 1px solid var(--l4d2-accent1, #ff2a85);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+}
+.l4d2c-menu-toggle span { display: block; transition: transform 380ms cubic-bezier(.34, 1.56, .64, 1); }
+.l4d2c-menu-toggle:hover span { transform: rotate(45deg); }
+html.l4d2c-menu-open .l4d2c-menu-toggle span { transform: rotate(180deg); }
+html body .l4d2c-tool-dock, html body .l4d2c-video-picker {
+  position: fixed !important; top: auto !important; left: auto !important; right: 12px !important;
+  opacity: 0 !important; visibility: hidden !important; pointer-events: none !important;
+  transform: translateY(16px) scale(.9) !important; transform-origin: bottom right;
+  transition: opacity 200ms ease, transform 300ms cubic-bezier(.34, 1.56, .64, 1), visibility 0s 300ms !important;
+}
+html body .l4d2c-video-picker { bottom: 64px !important; }
+html body .l4d2c-tool-dock { bottom: 108px !important; }
+html.l4d2c-menu-open body .l4d2c-tool-dock, html.l4d2c-menu-open body .l4d2c-video-picker {
+  opacity: 1 !important; visibility: visible !important; pointer-events: auto !important;
+  transform: none !important; transition-delay: 0s !important;
+}
+html.l4d2c-menu-open body .l4d2c-tool-dock { transition-delay: 70ms !important; }
+html body .l4d2c-settings { bottom: 160px !important; max-height: calc(100vh - 180px) !important; }
+@media (prefers-reduced-motion: reduce) {
+  .l4d2c-menu-toggle span, html body .l4d2c-tool-dock, html body .l4d2c-video-picker { transition: none !important; }
 }
 
-.l4d2c-prof-bar-fill.is-win { background: #4ade80; }
-.l4d2c-prof-bar-fill.is-loss { background: #ef4444; }
-
-/* Bans & Mutes pages styling */
+/* Bans, Mutes, Profile Shared History & In-game Transparency */
 body table {
   width: 100%;
   border-collapse: separate !important;
@@ -3075,163 +3542,60 @@ body table a[href*="steam_id="] {
   text-decoration: none !important;
 }
 
-body.l4d2-custom-theme input[type="text"],
-body.l4d2-custom-theme input[type="search"] {
-  background: var(--l4d2-panel-color) !important;
-  color: var(--l4d2-text-color) !important;
-  border: 1px solid var(--l4d2-border-color) !important;
-  border-radius: 8px !important;
-  padding: 6px 10px !important;
-}
-
-body.l4d2-custom-theme button:not([class]) {
-  background: var(--l4d2-panel-color) !important;
-  color: var(--l4d2-text-color) !important;
-  border: 1px solid var(--l4d2-border-color) !important;
-  border-radius: 8px !important;
-  padding: 6px 12px !important;
-  cursor: pointer;
-}
-
-body.l4d2-custom-theme button:not([class]):hover {
-  border-color: var(--l4d2-accent1) !important;
-  color: var(--l4d2-accent1) !important;
-}
-
-body.l4d2-custom-theme table a[href*="steam_id="] {
-  display: inline-block;
-  padding: 3px 8px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--l4d2-accent1) 14%, transparent);
-  color: var(--l4d2-accent1) !important;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 11.5px;
-  text-decoration: none !important;
-}
-
-body.l4d2-custom-theme table a[href*="steam_id="]:hover {
-  background: color-mix(in srgb, var(--l4d2-accent1) 26%, transparent);
-}
-
-body.l4d2-custom-theme table th:first-child {
-  border-top-left-radius: 10px;
-  border-bottom-left-radius: 10px;
-}
-
-body.l4d2-custom-theme table th:last-child {
-  border-top-right-radius: 10px;
-  border-bottom-right-radius: 10px;
-}
-
-body.l4d2-custom-theme table tr {
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
-}
-
-.l4d2c-bm-filters {
-  display: flex;
-  gap: 8px;
-  margin: 12px 0 4px;
-}
-
+.l4d2c-bm-filters { display: flex; gap: 8px; margin: 12px 0 4px; flex-wrap: wrap; }
 .l4d2c-bm-chip {
-  padding: 6px 14px;
-  border-radius: 9999px;
+  padding: 6px 14px; border-radius: 9999px;
   border: 1px solid var(--l4d2-border-color, #373b43);
   background: var(--l4d2-panel-color, #1d2024);
   color: var(--l4d2-text-color, #e1e2e8);
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
+  font-size: 12px; font-weight: 700; cursor: pointer;
 }
-
 .l4d2c-bm-chip.is-active {
   background: var(--l4d2-accent1, #a8c7fa);
   color: var(--l4d2-play-text, #062e6f);
   border-color: var(--l4d2-accent1, #a8c7fa);
 }
-
 .l4d2c-bm-mini-btn {
-  margin-left: 4px;
-  padding: 2px 6px;
-  border-radius: 6px;
+  margin-left: 4px; padding: 2px 6px; border-radius: 6px;
   border: 1px solid var(--l4d2-border-color, #373b43);
   background: var(--l4d2-bg-color, #111318);
-  color: var(--l4d2-text-color, #e1e2e8);
-  font-size: 11px;
-  cursor: pointer;
+  color: var(--l4d2-text-color, #e1e2e8); font-size: 11px; cursor: pointer;
 }
-
-.l4d2c-bm-mini-btn.is-avoid {
-  border-color: #ef4444;
-  color: #f87171;
-}
-
-.l4d2c-bm-tag {
-  margin-left: 6px;
-  padding: 1px 6px;
-  border-radius: 6px;
-  font-size: 10px;
-  font-weight: 700;
-}
-
+.l4d2c-bm-mini-btn.is-avoid { border-color: #ef4444; color: #f87171; }
+.l4d2c-bm-tag { margin-left: 6px; padding: 1px 6px; border-radius: 6px; font-size: 10px; font-weight: 700; }
 .l4d2c-bm-tag.is-red { background: rgba(239, 68, 68, 0.2); color: #f87171; }
 .l4d2c-bm-tag.is-fav { background: rgba(251, 191, 36, 0.2); color: #fbbf24; }
-
-.l4d2c-bm-reason {
-  display: inline-block;
-  padding: 3px 8px;
-  border-radius: 6px;
-  font-size: 11.5px;
-  font-weight: 700;
-}
-
+.l4d2c-bm-reason { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 700; }
 .l4d2c-bm-reason.is-orange { background: rgba(249, 115, 22, 0.16); color: #fb923c; }
 .l4d2c-bm-reason.is-red { background: rgba(239, 68, 68, 0.18); color: #f87171; }
 .l4d2c-bm-reason.is-purple { background: rgba(168, 85, 247, 0.18); color: #c084fc; }
 .l4d2c-bm-reason.is-neutral { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; }
 
-/* Con el panel de partida abierto */
-html body .l4d2c-under-match.l4d2c-under-match:not(#_):not(#__),
-html body.l4d2c-match-open .l4d2c-drag-handle,
-html body.l4d2c-match-open [class*="l4d2c-grip"],
-html body.l4d2c-match-open [class*="l4d2c-resize"] { visibility: hidden !important; }
-html body .l4d2c-has-match.l4d2c-has-match:not(#_):not(#__) { z-index: 9500 !important; }
-html body.l4d2c-match-open .l4d2c-dock { visibility: hidden !important; }
-
-/* Chat flotante: los mensajes solo ocupan el hueco sobre la caja de escribir */
-html body .l4d2c-float-chat div:has(> #globalchat):not(#_):not(#__):not(#___) {
-  position: relative !important; flex: 1 1 0 !important; min-height: 0 !important; overflow: hidden !important;
+.l4d2c-prof-card { width: 100%; grid-column: 1 / -1; margin-bottom: 18px; }
+.l4d2c-prof-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.l4d2c-prof-head h3 { margin: 0; font-size: 15px; }
+.l4d2c-prof-nick-btn {
+  padding: 5px 12px; border-radius: 8px;
+  border: 1px solid var(--l4d2-border-color); background: var(--l4d2-bg-color);
+  color: var(--l4d2-text-color); font-size: 12px; font-weight: 600; cursor: pointer;
 }
-html body .l4d2c-float-chat #globalchat:not(#_):not(#__):not(#___) {
-  position: absolute !important; inset: 0 !important; height: auto !important; max-height: none !important;
+.l4d2c-prof-grid { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 12px; }
+.l4d2c-prof-box {
+  background: var(--l4d2-bg-color); border: 1px solid var(--l4d2-border-color);
+  border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 6px;
 }
-html body .l4d2c-float-chat div:has(> #chatfield):not(#_):not(#__):not(#___) { flex: 0 0 auto !important; }
-
-/* Match / In-game panel info boxes padding */
-body.l4d2-custom-theme ingamerenderpanel .br,
-body.l4d2-custom-theme .lobby__block,
-body.l4d2-custom-theme .match-panel .br,
-body.l4d2-custom-theme #playerpanel .br {
-  padding: 10px 14px !important;
-  border-radius: 10px !important;
-  box-sizing: border-box !important;
-}
-
-body.has-custom-wallpaper #playerpanel,
-body.has-custom-wallpaper ingamerenderpanel,
-body.has-custom-wallpaper postgameresultspanel,
-body.has-custom-wallpaper .match-panel {
-  background-color: color-mix(in srgb, var(--l4d2-panel-color) var(--l4d2-panel-alpha, 62%), transparent) !important;
-}
-
-body.has-custom-wallpaper ingamerenderpanel .br,
-body.has-custom-wallpaper postgameresultspanel .br,
-body.has-custom-wallpaper .match-panel .br,
-body.has-custom-wallpaper #playerpanel .br {
-  background-color: color-mix(in srgb, var(--l4d2-bg-color) var(--l4d2-panel-alpha, 55%), transparent) !important;
-}
-
-body.l4d2c-hide-chat #globalchat,
-body.l4d2c-hide-chat .chat {
-  display: none !important;
-}
+.l4d2c-prof-lbl { font-size: 12px; font-weight: 700; opacity: 0.75; }
+.l4d2c-prof-big { font-size: 24px; color: var(--l4d2-accent1); }
+.l4d2c-prof-sub { font-size: 12px; opacity: 0.7; }
+.l4d2c-prof-list { display: flex; flex-direction: column; gap: 5px; font-size: 12px; }
+.l4d2c-prof-row-wrap { display: flex; flex-direction: column; gap: 1px; }
+.l4d2c-prof-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.l4d2c-prof-row .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+.l4d2c-prof-row .dot.win { background: #4ade80; }
+.l4d2c-prof-row .dot.loss { background: #f87171; }
+.l4d2c-prof-row .muted { opacity: 0.65; font-size: 11px; }
+.l4d2c-prof-gid { font-size: 10px; opacity: 0.55; font-family: ui-monospace, monospace; padding-left: 14px; }
+.l4d2c-prof-bar { width: 100%; height: 5px; border-radius: 9999px; background: rgba(255,255,255,0.1); overflow: hidden; margin: 2px 0; }
+.l4d2c-prof-bar-fill { height: 100%; border-radius: 9999px; }
+.l4d2c-prof-bar-fill.is-win { background: #4ade80; }
+.l4d2c-prof-bar-fill.is-loss { background: #ef4444; }

@@ -22,11 +22,35 @@
     streamerMode: false,
     customFont: "",
     customWelcomeDesc: "",
-    hideGlobalChat: false,
   };
 
   let particlesCanvas = null;
   let particlesRaf = 0;
+  let backgroundVideosPaused = (() => {
+    try { return localStorage.getItem("l4d2c-video-paused") === "1"; }
+    catch { return false; }
+  })();
+  const managedMediaUrls = new Map();
+  let largeWallpaperObjectUrl = "";
+
+  function releaseManagedMediaUrl(key) {
+    const oldUrl = managedMediaUrls.get(key);
+    if (oldUrl) URL.revokeObjectURL(oldUrl);
+    managedMediaUrls.delete(key);
+  }
+
+  function playBackgroundVideo(video) {
+    if (!video || backgroundVideosPaused || document.hidden || !video.isConnected) return;
+    const playPromise = video.play();
+    if (playPromise?.catch) {
+      playPromise.catch((error) => {
+        // Autoplay can be rejected by the browser; only report actual media failures.
+        if (error?.name !== "NotAllowedError" && error?.name !== "AbortError") {
+          console.warn("L4D2 Custom: background video could not start:", error);
+        }
+      });
+    }
+  }
 
   function setParticlesEnabled(enabled) {
     if (!enabled) {
@@ -116,28 +140,52 @@
     wasReadyVisible = isVisible;
   }
 
-  // Convierte un video base64 (texto enorme) en un Blob compacto
-  function compactVideo(value, previous) {
-    if (previous?.startsWith("blob:")) URL.revokeObjectURL(previous.split("#")[0]);
-    if (!value?.startsWith("data:video/")) return value || "";
+  // Convierte videos base64 de forma asíncrona y migra el archivo a IndexedDB.
+  // Así, después de la primera carga, Chrome ya no tiene que leer un texto base64 enorme.
+  async function compactVideo(value, key) {
+    const marker = `l4d2c-indexeddb:${key}`;
     try {
-      const comma = value.indexOf(",");
-      const type = value.slice(5, value.indexOf(";"));
-      const bin = atob(value.slice(comma + 1));
-      const bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      // El sufijo permite que isVideoSource lo siga reconociendo
-      return `${URL.createObjectURL(new Blob([bytes], { type }))}#.mp4`;
-    } catch {
-      return value;
+      let blob = null;
+      if (value === marker) {
+        blob = await videoDb("readonly", (store) => store.get(key)).catch(() => null);
+        if (!blob) return "";
+      } else if (value?.startsWith("data:video/")) {
+        const response = await fetch(value);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        blob = await response.blob();
+        // Migration of legacy base64 data: the setting becomes a tiny marker.
+        try {
+          await videoDb("readwrite", (store) => store.put(blob, key));
+          const storageKey = key === "banner" ? "customBannerUrl" : "customWallpaperUrl";
+          chrome.storage.local.set({ [storageKey]: marker }).catch((error) => {
+            console.warn(`L4D2 Custom: could not save ${key} video reference:`, error);
+          });
+        } catch (storageError) {
+          // Keep playback working for this session even when IndexedDB is full/unavailable.
+          console.warn(`L4D2 Custom: could not persist ${key} video in IndexedDB:`, storageError);
+        }
+      } else {
+        releaseManagedMediaUrl(key);
+        return value || "";
+      }
+
+      const type = blob.type || "video/mp4";
+      const ext = /webm/i.test(type) ? "webm" : /ogg/i.test(type) ? "ogg" : "mp4";
+      const objectUrl = URL.createObjectURL(blob);
+      releaseManagedMediaUrl(key);
+      managedMediaUrls.set(key, objectUrl);
+      return `${objectUrl}#.${ext}`;
+    } catch (error) {
+      console.warn(`L4D2 Custom: could not prepare ${key} video:`, error);
+      return value === marker ? "" : value || "";
     }
   }
 
-  // Pausa los videos cuando la pestaña no está visible
+  // Pausa los videos cuando la pestaña no está visible o el usuario los pausó.
   document.addEventListener("visibilitychange", () => {
-    document.querySelectorAll("#l4d2c-hero-bg-video, #l4d2c-page-wallpaper-video").forEach((v) => {
-      if (document.hidden) v.pause();
-      else v.play().catch(() => {});
+    document.querySelectorAll("#l4d2c-hero-bg-video, #l4d2c-page-wallpaper-video").forEach((video) => {
+      if (document.hidden || backgroundVideosPaused) video.pause();
+      else playBackgroundVideo(video);
     });
   });
 
@@ -145,20 +193,35 @@
   function videoDb(mode, action) {
     return new Promise((resolve, reject) => {
       const open = indexedDB.open("l4d2c-media", 1);
-      open.onupgradeneeded = () => open.result.createObjectStore("files");
-      open.onerror = () => reject(open.error);
+      open.onupgradeneeded = () => {
+        if (!open.result.objectStoreNames.contains("files")) open.result.createObjectStore("files");
+      };
+      open.onerror = () => reject(open.error || new Error("IndexedDB open failed"));
+      open.onblocked = () => reject(new Error("IndexedDB is blocked by another tab"));
       open.onsuccess = () => {
-        const tx = open.result.transaction("files", mode);
-        const req = action(tx.objectStore("files"));
-        tx.oncomplete = () => { open.result.close(); resolve(req.result); };
-        tx.onerror = tx.onabort = () => { open.result.close(); reject(tx.error); };
+        let tx;
+        let req;
+        try {
+          tx = open.result.transaction("files", mode);
+          req = action(tx.objectStore("files"));
+        } catch (error) {
+          open.result.close();
+          reject(error);
+          return;
+        }
+        tx.oncomplete = () => { open.result.close(); resolve(req?.result); };
+        tx.onerror = tx.onabort = () => { open.result.close(); reject(tx.error || new Error("IndexedDB transaction failed")); };
       };
     });
   }
 
   async function initLargeVideo() {
     const use = (blob) => {
-      brandConfig.customWallpaperUrl = `${URL.createObjectURL(blob)}#.mp4`;
+      releaseManagedMediaUrl("wallpaper");
+      if (largeWallpaperObjectUrl) URL.revokeObjectURL(largeWallpaperObjectUrl);
+      largeWallpaperObjectUrl = URL.createObjectURL(blob);
+      const ext = /webm/i.test(blob.type) ? "webm" : /ogg/i.test(blob.type) ? "ogg" : "mp4";
+      brandConfig.customWallpaperUrl = `${largeWallpaperObjectUrl}#.${ext}`;
       applyBrandToDom();
     };
     const bar = document.createElement("div");
@@ -176,8 +239,13 @@
     };
     button("🎬 Video de fondo", () => input.click());
     button("✕", async () => {
-      await videoDb("readwrite", (st) => st.delete("wallpaper"));
-      location.reload();
+      try {
+        await videoDb("readwrite", (st) => st.delete("wallpaper"));
+        location.reload();
+      } catch (error) {
+        console.warn("L4D2 Custom: could not remove saved wallpaper video:", error);
+        alert("No se pudo borrar el video guardado. Revisa el espacio disponible del navegador.");
+      }
     });
     input.addEventListener("change", async () => {
       const file = input.files?.[0];
@@ -192,29 +260,30 @@
     });
     // Pausa manual: se recuerda al recargar y vale para fondo y banner
     const VIDEOS = "#l4d2c-hero-bg-video, #l4d2c-page-wallpaper-video";
-    let paused = localStorage.getItem("l4d2c-video-paused") === "1";
     button("", () => {
-      paused = !paused;
-      localStorage.setItem("l4d2c-video-paused", paused ? "1" : "0");
+      backgroundVideosPaused = !backgroundVideosPaused;
+      try { localStorage.setItem("l4d2c-video-paused", backgroundVideosPaused ? "1" : "0"); }
+      catch { /* storage can be unavailable in private/restricted contexts */ }
       sync();
     });
     const toggle = bar.lastElementChild;
     function sync() {
-      toggle.textContent = paused ? "▶ Reanudar" : "⏸ Pausar";
-      document.querySelectorAll(VIDEOS).forEach((v) => {
-        if (paused) v.pause();
-        else if (!document.hidden) v.play().catch(() => {});
+      toggle.textContent = backgroundVideosPaused ? "▶ Reanudar" : "⏸ Pausar";
+      document.querySelectorAll(VIDEOS).forEach((video) => {
+        if (backgroundVideosPaused) video.pause();
+        else playBackgroundVideo(video);
       });
     }
     // Evita que otra parte de la extensión lo vuelva a arrancar
     document.addEventListener("play", (e) => {
-      if (paused && e.target.matches?.(VIDEOS)) e.target.pause();
+      if (backgroundVideosPaused && e.target.matches?.(VIDEOS)) e.target.pause();
     }, true);
     sync();
     bar.append(input);
     document.body.append(bar);
     const saved = await videoDb("readonly", (st) => st.get("wallpaper")).catch(() => null);
-    if (saved) use(saved);
+    // When a migrated marker has already loaded the same IndexedDB Blob, do not create a second URL.
+    if (saved && !managedMediaUrls.has("wallpaper")) use(saved);
   }
 
   function isVideoSource(url) {
@@ -235,9 +304,7 @@
   }
 
   function getEffectiveLogoUrl() {
-    if (brandConfig.customLogoUrl) return brandConfig.customLogoUrl;
-    if (!chrome.runtime?.id) return "";
-    return chrome.runtime.getURL("icons/shotgun-logo.png");
+    return brandConfig.customLogoUrl || chrome.runtime.getURL("icons/shotgun-logo.png");
   }
 
   function applyBrandToDom() {
@@ -284,15 +351,20 @@
           videoEl = document.createElement("video");
           videoEl.id = "l4d2c-hero-bg-video";
           videoEl.className = "l4d2c-hero-bg-video";
-          videoEl.autoplay = true;
+          videoEl.autoplay = !backgroundVideosPaused;
           videoEl.muted = true;
           videoEl.loop = true;
           videoEl.playsInline = true;
+          videoEl.preload = "metadata";
+          videoEl.setAttribute("preload", "metadata");
+          videoEl.setAttribute("playsinline", "");
+          videoEl.disablePictureInPicture = true;
           hero.prepend(videoEl);
         }
         if (videoEl.src !== mediaUrl) {
           videoEl.src = mediaUrl;
-          videoEl.play().catch(() => {});
+          videoEl.load();
+          playBackgroundVideo(videoEl);
         }
       } else {
         if (videoEl) videoEl.remove();
@@ -312,7 +384,6 @@
     document.body?.classList.toggle("l4d2c-hide-mmr", Boolean(brandConfig.hideMmr));
     document.body?.classList.toggle("l4d2c-neon-glow", Boolean(brandConfig.neonGlow));
     document.body?.classList.toggle("l4d2c-streamer-mode", Boolean(brandConfig.streamerMode));
-    document.body?.classList.toggle("l4d2c-hide-chat", Boolean(brandConfig.hideGlobalChat));
     setParticlesEnabled(Boolean(brandConfig.snowParticles));
 
     if (brandConfig.customFont) {
@@ -352,19 +423,22 @@
           wpVideo = document.createElement("video");
           wpVideo.id = "l4d2c-page-wallpaper-video";
           wpVideo.className = "l4d2c-page-wallpaper-media";
-          wpVideo.autoplay = true;
+          wpVideo.autoplay = !backgroundVideosPaused;
           wpVideo.muted = true;
           wpVideo.loop = true;
           wpVideo.playsInline = true;
-          wpVideo.setAttribute("autoplay", "");
+          wpVideo.preload = "metadata";
+          wpVideo.setAttribute("preload", "metadata");
           wpVideo.setAttribute("muted", "");
           wpVideo.setAttribute("loop", "");
           wpVideo.setAttribute("playsinline", "");
+          wpVideo.disablePictureInPicture = true;
           document.body.prepend(wpVideo);
         }
         if (wpVideo.src !== wpUrl) {
           wpVideo.src = wpUrl;
-          wpVideo.play().catch(() => {});
+          wpVideo.load();
+          playBackgroundVideo(wpVideo);
         }
       } else {
         if (wpVideo) wpVideo.remove();
@@ -505,18 +579,96 @@
     }
   }
 
-  function syncHeroLiveCounters() {
-    const onlineSrc = document.getElementById("_PsIBcj2");
-    const gameSrc = document.getElementById("_T3NzoQO");
-    const queueSrc = document.getElementById("_SyQObOa");
+  function readCountNearLabel(root, labelRe) {
+    if (!root) return null;
+    // Texto "Online: 136" / "In Game: 24" en el bloque Players (no el banner propio)
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const parent = walker.currentNode.parentElement;
+      if (parent?.closest?.("#l4d2c-hero-brand, .l4d2c-hero-stats, .l4d2c-hero-enhanced")) continue;
+      const text = (walker.currentNode.textContent || "").replace(/\s+/g, " ").trim();
+      if (!labelRe.test(text)) continue;
+      const m = text.match(/(\d[\d\s.,]*)\s*$/);
+      if (m) {
+        const n = m[1].replace(/[^\d]/g, "");
+        if (n) return n;
+      }
+      let node = parent;
+      for (let i = 0; i < 4 && node; i++, node = node.parentElement) {
+        if (node.closest?.("#l4d2c-hero-brand, .l4d2c-hero-stats")) continue;
+        const full = (node.textContent || "").replace(/\s+/g, " ");
+        const mm = full.match(labelRe);
+        if (!mm) continue;
+        const after = full.slice(mm.index + mm[0].length);
+        const num = after.match(/(\d[\d\s.,]*)/);
+        if (num) {
+          const n = num[1].replace(/[^\d]/g, "");
+          if (n) return n;
+        }
+      }
+    }
+    return null;
+  }
 
+  function syncHeroLiveCounters() {
     const onlineOut = document.getElementById("l4d2c-hero-online");
     const gameOut = document.getElementById("l4d2c-hero-ingame");
     const queueOut = document.getElementById("l4d2c-hero-inqueue");
+    if (!onlineOut && !gameOut && !queueOut) return;
 
-    if (onlineOut && onlineSrc) onlineOut.textContent = onlineSrc.textContent.trim() || "0";
-    if (gameOut && gameSrc) gameOut.textContent = gameSrc.textContent.trim() || "0";
-    if (queueOut && queueSrc) queueOut.textContent = queueSrc.textContent.trim() || "0";
+    const pick = (...candidates) => {
+      for (const c of candidates) {
+        if (c == null || c === "") continue;
+        const n = String(c).replace(/[^\d]/g, "");
+        if (n !== "") return n;
+      }
+      return null;
+    };
+
+    // Bloque Players de la página (Online / In Game / In Queue)
+    const playersRoot =
+      document.querySelector(".players") ||
+      document.getElementById("allplayers") ||
+      document.body;
+
+    const fromDomOnline = readCountNearLabel(playersRoot, /online\s*:/i);
+    const fromDomGame =
+      readCountNearLabel(playersRoot, /in\s*game\s*:/i) ||
+      readCountNearLabel(playersRoot, /en\s*partida\s*:/i);
+    const fromDomQueue =
+      readCountNearLabel(playersRoot, /in\s*queue\s*:/i) ||
+      readCountNearLabel(playersRoot, /en\s*cola\s*:/i);
+
+    // IDs antiguos de la web (por si vuelven)
+    const onlineSrc = document.getElementById("_PsIBcj2")?.textContent?.trim();
+    const gameSrc = document.getElementById("_T3NzoQO")?.textContent?.trim();
+    const queueSrc = document.getElementById("_SyQObOa")?.textContent?.trim();
+
+    const apiCounts = window.__l4d2cCounts;
+
+    // Preferir DOM de Players; si sale 0 vacío, usar API o ids legacy
+    const online = pick(
+      fromDomOnline && fromDomOnline !== "0" ? fromDomOnline : null,
+      apiCounts?.online,
+      fromDomOnline,
+      onlineSrc
+    );
+    const ingame = pick(
+      fromDomGame && fromDomGame !== "0" ? fromDomGame : null,
+      apiCounts?.in_game,
+      fromDomGame,
+      gameSrc
+    );
+    const inqueue = pick(
+      fromDomQueue && fromDomQueue !== "0" ? fromDomQueue : null,
+      apiCounts?.in_queue,
+      fromDomQueue,
+      queueSrc
+    );
+
+    if (onlineOut && online != null) onlineOut.textContent = online;
+    if (gameOut && ingame != null) gameOut.textContent = ingame;
+    if (queueOut && inqueue != null) queueOut.textContent = inqueue;
   }
 
   function enhanceWelcomeHero() {
@@ -654,7 +806,6 @@
       "streamerMode",
       "customFont",
       "customWelcomeDesc",
-      "hideGlobalChat",
       "customReadySoundUrl",
       "avoidList",
       "favoritePlayers",
@@ -664,21 +815,24 @@
     customReadySoundUrl = settings.customReadySoundUrl || "";
     chatAvoidSet = new Set((settings.avoidList || []).map((p) => String(p.steamId64 || p.steamId || "")));
     chatFavSet = new Set(Object.keys(settings.favoritePlayers || {}));
+    const wallpaperChoices = Array.isArray(settings.wallpaperPlaylist)
+      ? settings.wallpaperPlaylist.filter(Boolean)
+      : [];
+    const selectedWallpaper = wallpaperChoices.length
+      ? wallpaperChoices[Math.floor(Math.random() * wallpaperChoices.length)]
+      : settings.customWallpaperUrl || "";
+    const [preparedBanner, preparedWallpaper] = await Promise.all([
+      compactVideo(settings.customBannerUrl || "", "banner"),
+      compactVideo(selectedWallpaper, "wallpaper"),
+    ]);
+
     brandConfig = {
       customLogoUrl: settings.customLogoUrl || "",
-      customBannerUrl: compactVideo(settings.customBannerUrl),
+      customBannerUrl: preparedBanner,
       customBannerTitle: settings.customBannerTitle || "L4D2 CENTER",
       customBannerBadge: settings.customBannerBadge ?? "COMPETITIVE HUB",
       customHeaderTag: settings.customHeaderTag ?? "CUSTOM",
-      customWallpaperUrl: compactVideo((() => {
-        const list = Array.isArray(settings.wallpaperPlaylist)
-          ? settings.wallpaperPlaylist.filter(Boolean)
-          : [];
-        if (list.length > 0) {
-          return list[Math.floor(Math.random() * list.length)];
-        }
-        return settings.customWallpaperUrl || "";
-      })()),
+      customWallpaperUrl: preparedWallpaper,
       wallpaperOpacity: Number(settings.wallpaperOpacity) || 62,
       compactMode: Boolean(settings.compactMode),
       hideMmr: Boolean(settings.hideMmr),
@@ -687,10 +841,9 @@
       streamerMode: Boolean(settings.streamerMode),
       customFont: settings.customFont || "",
       customWelcomeDesc: settings.customWelcomeDesc || "",
-      hideGlobalChat: Boolean(settings.hideGlobalChat),
     };
 
-    chrome.storage.onChanged.addListener((changes, namespace) => {
+    chrome.storage.onChanged.addListener(async (changes, namespace) => {
       if (namespace !== "local") return;
       if (changes.autoReady) {
         setAutoReady(Boolean(changes.autoReady.newValue));
@@ -717,6 +870,7 @@
         changes.customBannerBadge ||
         changes.customHeaderTag ||
         changes.customWallpaperUrl ||
+        changes.wallpaperPlaylist ||
         changes.wallpaperOpacity ||
         changes.compactMode ||
         changes.hideMmr ||
@@ -724,15 +878,27 @@
         changes.snowParticles ||
         changes.streamerMode ||
         changes.customFont ||
-        changes.customWelcomeDesc ||
-        changes.hideGlobalChat
+        changes.customWelcomeDesc
       ) {
         if (changes.customLogoUrl) brandConfig.customLogoUrl = changes.customLogoUrl.newValue || "";
-        if (changes.customBannerUrl) brandConfig.customBannerUrl = compactVideo(changes.customBannerUrl.newValue, brandConfig.customBannerUrl);
+        if (changes.customBannerUrl) {
+          brandConfig.customBannerUrl = await compactVideo(changes.customBannerUrl.newValue, "banner");
+          if (!changes.customBannerUrl.newValue) videoDb("readwrite", (store) => store.delete("banner")).catch(() => {});
+        }
         if (changes.customBannerTitle) brandConfig.customBannerTitle = changes.customBannerTitle.newValue || "L4D2 CENTER";
         if (changes.customBannerBadge) brandConfig.customBannerBadge = changes.customBannerBadge.newValue ?? "COMPETITIVE HUB";
         if (changes.customHeaderTag) brandConfig.customHeaderTag = changes.customHeaderTag.newValue ?? "CUSTOM";
-        if (changes.customWallpaperUrl) brandConfig.customWallpaperUrl = compactVideo(changes.customWallpaperUrl.newValue, brandConfig.customWallpaperUrl);
+        if (changes.customWallpaperUrl) {
+          brandConfig.customWallpaperUrl = await compactVideo(changes.customWallpaperUrl.newValue, "wallpaper");
+          if (!changes.customWallpaperUrl.newValue) videoDb("readwrite", (store) => store.delete("wallpaper")).catch(() => {});
+        }
+        if (changes.wallpaperPlaylist && !changes.customWallpaperUrl) {
+          const list = Array.isArray(changes.wallpaperPlaylist.newValue)
+            ? changes.wallpaperPlaylist.newValue.filter(Boolean)
+            : [];
+          const selected = list.length ? list[Math.floor(Math.random() * list.length)] : "";
+          brandConfig.customWallpaperUrl = await compactVideo(selected, "wallpaper");
+        }
         if (changes.wallpaperOpacity) brandConfig.wallpaperOpacity = Number(changes.wallpaperOpacity.newValue) || 62;
         if (changes.compactMode) brandConfig.compactMode = Boolean(changes.compactMode.newValue);
         if (changes.hideMmr) brandConfig.hideMmr = Boolean(changes.hideMmr.newValue);
@@ -741,7 +907,6 @@
         if (changes.streamerMode) brandConfig.streamerMode = Boolean(changes.streamerMode.newValue);
         if (changes.customFont) brandConfig.customFont = changes.customFont.newValue || "";
         if (changes.customWelcomeDesc) brandConfig.customWelcomeDesc = changes.customWelcomeDesc.newValue || "";
-        if (changes.hideGlobalChat) brandConfig.hideGlobalChat = Boolean(changes.hideGlobalChat.newValue);
         applyBrandToDom();
       }
     });
@@ -753,6 +918,11 @@
     enhanceWelcomeHero();
     enhanceGlobalChat();
     checkPageUpdateBanner();
+
+    // Contadores del banner: refrescar desde el bloque Players / API
+    syncHeroLiveCounters();
+    setInterval(syncHeroLiveCounters, 2000);
+    window.addEventListener("l4d2c-counts", () => syncHeroLiveCounters());
 
     await window.L4D2Sidebar?.init?.();
     await window.L4D2PersonalPanel?.init?.();
@@ -780,18 +950,39 @@
     });
 
     let brandTimer = null;
-    const obs = new MutationObserver(() => {
+    let pendingHeaderUpdate = false;
+    let pendingHeroUpdate = false;
+    let pendingChatUpdate = false;
+    let pendingReadyUpdate = false;
+    const containsSelector = (node, selector) =>
+      node?.nodeType === 1 && (node.matches?.(selector) || node.querySelector?.(selector));
+    const obs = new MutationObserver((records) => {
+      for (const record of records) {
+        const target = record.target?.nodeType === 1 ? record.target : record.target?.parentElement;
+        if (target?.closest?.("header.header, .header")) pendingHeaderUpdate = true;
+        if (target?.closest?.("div.newlook")) pendingHeroUpdate = true;
+        if (target?.closest?.("#globalchat")) pendingChatUpdate = true;
+        if (target?.closest?.("#playerpanel")) pendingReadyUpdate = true;
+        for (const node of record.addedNodes || []) {
+          if (containsSelector(node, "header.header, .header")) pendingHeaderUpdate = true;
+          if (containsSelector(node, "div.newlook")) pendingHeroUpdate = true;
+          if (containsSelector(node, "#globalchat")) pendingChatUpdate = true;
+          if (containsSelector(node, "#playerpanel")) pendingReadyUpdate = true;
+        }
+      }
+      if (!pendingHeaderUpdate && !pendingHeroUpdate && !pendingChatUpdate && !pendingReadyUpdate) return;
       if (brandTimer) return;
       brandTimer = setTimeout(() => {
         brandTimer = null;
-        enhanceHeaderBrand();
-        enhanceWelcomeHero();
-        enhanceGlobalChat();
-        playReadySoundIfNeeded();
+        if (pendingHeaderUpdate) enhanceHeaderBrand();
+        if (pendingHeroUpdate) enhanceWelcomeHero();
+        if (pendingChatUpdate) enhanceGlobalChat();
+        if (pendingReadyUpdate) playReadySoundIfNeeded();
+        pendingHeaderUpdate = pendingHeroUpdate = pendingChatUpdate = pendingReadyUpdate = false;
       }, 250);
     });
     if (document.body) {
-      obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+      obs.observe(document.body, { childList: true, subtree: true });
     }
 
     enforceMaxVolume();
