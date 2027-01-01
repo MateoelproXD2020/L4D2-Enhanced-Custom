@@ -895,6 +895,34 @@ document.addEventListener("DOMContentLoaded", async () => {
   const verEl = document.getElementById("version-badge");
   if (verEl) verEl.textContent = `v${manifest.version}`;
 
+  (async () => {
+    try {
+      const repo = "MateoelproXD2020/L4D2-Enhanced-Custom";
+      const res = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
+        cache: "no-store",
+        headers: { Accept: "application/vnd.github+json" },
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      const latest = String(data.tag_name || "").replace(/^v/i, "").trim();
+      const a = latest.split(".").map((n) => parseInt(n, 10) || 0);
+      const b = String(manifest.version || "").split(".").map((n) => parseInt(n, 10) || 0);
+      let newer = false;
+      for (let i = 0; i < Math.max(a.length, b.length, 3); i++) {
+        if ((a[i] || 0) > (b[i] || 0)) { newer = true; break; }
+        if ((a[i] || 0) < (b[i] || 0)) break;
+      }
+      const banner = document.getElementById("update-banner");
+      const textEl = document.getElementById("update-banner-text");
+      const linkEl = document.getElementById("update-banner-link");
+      if (newer && banner && textEl && linkEl) {
+        textEl.textContent = `¡Nueva actualización v${latest} disponible!`;
+        linkEl.href = data.html_url || `https://github.com/${repo}/releases/latest`;
+        banner.style.display = "flex";
+      }
+    } catch {}
+  })();
+
   const extIdEl = document.getElementById("ext-id-text");
   if (extIdEl) extIdEl.textContent = chrome.runtime?.id || "";
 
@@ -1075,49 +1103,48 @@ document.addEventListener("DOMContentLoaded", async () => {
   const SHOTGUN_PATH = "icons/shotgun-logo.png";
 
   async function urlToImageData(url) {
-    return new Promise((resolve, reject) => {
-      const img = new Image();
-      img.crossOrigin = "anonymous";
-      img.onload = () => {
-        const make = (size) => {
-          const c = document.createElement("canvas");
-          c.width = size;
-          c.height = size;
-          const ctx = c.getContext("2d");
-          const scale = Math.min(size / img.width, size / img.height);
-          const w = img.width * scale;
-          const h = img.height * scale;
-          ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
-          return ctx.getImageData(0, 0, size, size);
-        };
-        resolve({ 16: make(16), 32: make(32), 48: make(48) });
-      };
-      img.onerror = () => reject(new Error("Image load failed"));
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    await new Promise((resolve, reject) => {
+      img.onload = resolve;
+      img.onerror = reject;
       img.src = url;
     });
+    const imageData = {};
+    for (const size of [16, 32, 48]) {
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, size, size);
+      imageData[size] = ctx.getImageData(0, 0, size, size);
+    }
+    return imageData;
   }
 
   async function applyIcon(choice, dataUrl) {
     try {
       if (choice === "default" || (!choice && !dataUrl)) {
-        const imgData = await urlToImageData(chrome.runtime.getURL("icons/icon48.png"));
-        await chrome.action.setIcon({ imageData: imgData });
+        const defUrl = chrome.runtime.getURL("icons/icon128.png");
+        const imageData = await urlToImageData(defUrl);
+        await chrome.action.setIcon({ imageData });
         if (logoImg) logoImg.src = chrome.runtime.getURL("icons/icon48.png");
         await chrome.storage.local.set({ extIconChoice: "default", extIconDataUrl: "" });
         if (statusEl) statusEl.textContent = "Por defecto";
         return;
       }
       if (choice === "shotgun") {
-        const imgData = await urlToImageData(chrome.runtime.getURL(SHOTGUN_PATH));
-        await chrome.action.setIcon({ imageData: imgData });
-        if (logoImg) logoImg.src = chrome.runtime.getURL(SHOTGUN_PATH);
+        const sgUrl = chrome.runtime.getURL(SHOTGUN_PATH);
+        const imageData = await urlToImageData(sgUrl);
+        await chrome.action.setIcon({ imageData });
+        if (logoImg) logoImg.src = sgUrl;
         await chrome.storage.local.set({ extIconChoice: "shotgun", extIconDataUrl: "" });
         if (statusEl) statusEl.textContent = "Escopeta";
         return;
       }
       if (dataUrl) {
-        const imgData = await urlToImageData(dataUrl);
-        await chrome.action.setIcon({ imageData: imgData });
+        const imageData = await urlToImageData(dataUrl);
+        await chrome.action.setIcon({ imageData });
         if (logoImg) logoImg.src = dataUrl;
         await chrome.storage.local.set({ extIconChoice: "custom", extIconDataUrl: dataUrl });
         if (statusEl) statusEl.textContent = "Personalizado";
@@ -1185,45 +1212,4 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (urlEl) urlEl.value = "";
     applyIcon("default");
   });
-});
-
-// Comprobar actualizaciones en GitHub al abrir el popup
-document.addEventListener("DOMContentLoaded", async () => {
-  const manifest = chrome.runtime.getManifest();
-  const isNewerVersion = (latest, current) => {
-    const a = String(latest || "").split(".").map((n) => parseInt(n, 10) || 0);
-    const b = String(current || "").split(".").map((n) => parseInt(n, 10) || 0);
-    for (let i = 0; i < Math.max(a.length, b.length); i++) {
-      if ((a[i] || 0) > (b[i] || 0)) return true;
-      if ((a[i] || 0) < (b[i] || 0)) return false;
-    }
-    return false;
-  };
-  const showUpdateBanner = (version, url, notes = "") => {
-    const banner = document.getElementById("update-banner");
-    const txt = document.getElementById("update-banner-text");
-    const notesEl = document.getElementById("update-banner-notes");
-    if (banner && txt && version && isNewerVersion(version, manifest.version)) {
-      txt.textContent = `🚀 Nueva versión v${version} disponible`;
-      if (notesEl && notes) notesEl.textContent = notes.slice(0, 140);
-      banner.style.display = "flex";
-      banner.onclick = () => chrome.tabs.create({ url });
-    }
-  };
-  const { latestUpdateInfo } = await chrome.storage.local.get("latestUpdateInfo");
-  if (latestUpdateInfo?.version) showUpdateBanner(latestUpdateInfo.version, latestUpdateInfo.url, latestUpdateInfo.notes);
-  try {
-    const res = await fetch("https://api.github.com/repos/MateoelproXD2020/L4D2-Enhanced-Custom/releases/latest");
-    if (!res.ok) return;
-    const data = await res.json();
-    const latest = String(data?.tag_name || "").replace(/^v/i, "").trim();
-    const url = data?.html_url || "https://github.com/MateoelproXD2020/L4D2-Enhanced-Custom/releases/latest";
-    const notes = String(data?.body || "").replace(/\r?\n/g, " ").trim();
-    if (latest && isNewerVersion(latest, manifest.version)) {
-      await chrome.storage.local.set({ latestUpdateInfo: { version: latest, url, notes } });
-      showUpdateBanner(latest, url, notes);
-    }
-  } catch {
-    // Ignore
-  }
 });

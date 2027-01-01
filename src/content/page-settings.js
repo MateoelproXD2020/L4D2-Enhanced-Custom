@@ -233,6 +233,8 @@
   }
 
   function yieldToMatch() {
+    const queue = find("queue");
+    if (queue && queue.classList.contains("l4d2c-match-space") !== isMatch(queue)) place("queue");
     const close = [...document.querySelectorAll("button, a")].find(
       (b) => /^\s*close panel\s*$/i.test(b.textContent) && b.getClientRects().length,
     );
@@ -327,12 +329,19 @@
       "position", "left", "top", "width", "height", "z-index", "margin"].forEach((name) => el.style.removeProperty(name));
   }
 
+  // La partida usa el mismo contenedor que la cola (#playerpanel)
+  const isMatch = (el) => /game ended|final scores|mmr change|game started|game in progress|server ip/i
+    .test(el?.textContent || "");
+
   function place(id) {
     const el = find(id);
+    const match = id === "queue" && isMatch(el);
     if (mounted[id] && mounted[id] !== el) release(mounted[id]);
     mounted[id] = el || null;
     const pos = floatsOf()[id];
-    const on = Boolean(pos && el && !layout.hidden.includes(id));
+    // En partida no se aplica la posición de la cola (se conserva guardada)
+    const on = Boolean(pos && el && !match && !layout.hidden.includes(id));
+    if (id === "queue") el?.classList.toggle("l4d2c-match-space", match);
     reserve(id, el, pos, on);
     el?.classList.toggle("l4d2c-floating", on);
     el?.classList.toggle(`l4d2c-float-${id}`, on);

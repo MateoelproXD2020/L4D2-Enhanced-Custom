@@ -732,61 +732,6 @@
     applyBrandToDom();
   }
 
-  function isNewerVersion(latest, current) {
-    const a = String(latest || "").split(".").map((n) => parseInt(n, 10) || 0);
-    const b = String(current || "").split(".").map((n) => parseInt(n, 10) || 0);
-    for (let i = 0; i < Math.max(a.length, b.length); i++) {
-      if ((a[i] || 0) > (b[i] || 0)) return true;
-      if ((a[i] || 0) < (b[i] || 0)) return false;
-    }
-    return false;
-  }
-
-  async function checkPageUpdateBanner() {
-    if (!chrome.runtime?.id || document.getElementById("l4d2c-page-update-banner")) return;
-    const current = chrome.runtime.getManifest().version;
-    const show = (ver, url, notes = "") => {
-      if (!ver || !isNewerVersion(ver, current) || !document.body || document.getElementById("l4d2c-page-update-banner")) return;
-      const box = document.createElement("div");
-      box.id = "l4d2c-page-update-banner";
-      box.style.cssText =
-        "position:fixed;top:16px;right:16px;z-index:99999;display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;background:var(--l4d2-panel-color,#1d2024);color:var(--l4d2-text-color,#fff);border:2px solid var(--l4d2-accent1,#a8c7fa);box-shadow:0 8px 28px rgba(0,0,0,0.45);font-size:13px;max-width:380px;";
-      const safeNotes = String(notes || "").replace(/</g, "&lt;").slice(0, 140);
-      box.innerHTML = `
-        <div style="flex:1;min-width:0;">
-          <div style="font-weight:700;color:var(--l4d2-accent1,#a8c7fa);">🚀 ¡Nueva actualización v${ver}!</div>
-          <div style="font-size:11.5px;opacity:0.85;">${safeNotes || "Hay una versión nueva de L4D2Center-Custom en GitHub."}</div>
-        </div>
-        <a href="${url}" target="_blank" rel="noopener noreferrer" style="padding:6px 12px;border-radius:8px;background:var(--l4d2-accent1,#a8c7fa);color:var(--l4d2-play-text,#062e6f);font-weight:700;font-size:12px;text-decoration:none;white-space:nowrap;">Descargar</a>
-        <button type="button" id="l4d2c-close-upd" style="background:transparent;border:none;color:inherit;cursor:pointer;font-size:15px;opacity:0.7;">✕</button>
-      `;
-      document.body.appendChild(box);
-      box.querySelector("#l4d2c-close-upd")?.addEventListener("click", () => box.remove());
-    };
-
-    try {
-      const { latestUpdateInfo, lastPageUpdCheck = 0 } = await chrome.storage.local.get(["latestUpdateInfo", "lastPageUpdCheck"]);
-      if (latestUpdateInfo?.version && isNewerVersion(latestUpdateInfo.version, current)) {
-        show(latestUpdateInfo.version, latestUpdateInfo.url, latestUpdateInfo.notes);
-        return;
-      }
-      if (Date.now() - lastPageUpdCheck < 1800000) return;
-      await chrome.storage.local.set({ lastPageUpdCheck: Date.now() });
-      const res = await fetch("https://api.github.com/repos/MateoelproXD2020/L4D2-Enhanced-Custom/releases/latest");
-      if (!res.ok) return;
-      const data = await res.json();
-      const latest = String(data?.tag_name || "").replace(/^v/i, "").trim();
-      const url = data?.html_url || "https://github.com/MateoelproXD2020/L4D2-Enhanced-Custom/releases/latest";
-      const notes = String(data?.body || "").replace(/\r?\n/g, " ").trim();
-      if (latest && isNewerVersion(latest, current)) {
-        await chrome.storage.local.set({ latestUpdateInfo: { version: latest, url, notes } });
-        show(latest, url, notes);
-      }
-    } catch {
-      // Ignore network errors
-    }
-  }
-
   async function init() {
     const settings = await chrome.storage.local.get([
       "autoReady",
@@ -917,7 +862,6 @@
     enhanceHeaderBrand();
     enhanceWelcomeHero();
     enhanceGlobalChat();
-    checkPageUpdateBanner();
 
     // Contadores del banner: refrescar desde el bloque Players / API
     syncHeroLiveCounters();
@@ -987,6 +931,86 @@
 
     enforceMaxVolume();
     setInterval(enforceMaxVolume, 1200);
+    checkPageUpdateBanner();
+  }
+
+  function isNewerVersion(latest, current) {
+    const a = String(latest || "").replace(/^v/i, "").split(".").map((n) => parseInt(n, 10) || 0);
+    const b = String(current || "").replace(/^v/i, "").split(".").map((n) => parseInt(n, 10) || 0);
+    const len = Math.max(a.length, b.length, 3);
+    for (let i = 0; i < len; i++) {
+      const x = a[i] || 0;
+      const y = b[i] || 0;
+      if (x > y) return true;
+      if (x < y) return false;
+    }
+    return false;
+  }
+
+  async function checkPageUpdateBanner() {
+    try {
+      const current = chrome.runtime.getManifest().version;
+      const repo = "MateoelproXD2020/L4D2-Enhanced-Custom";
+      const stored = await chrome.storage.local.get([
+        "ghUpdateCache",
+        "ghUpdateCheckedAt",
+        "dismissedUpdateVersion",
+      ]);
+      let info = stored.ghUpdateCache || null;
+      const now = Date.now();
+      if (!info || !stored.ghUpdateCheckedAt || now - stored.ghUpdateCheckedAt > 15 * 60 * 1000) {
+        const res = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
+          cache: "no-store",
+          headers: { Accept: "application/vnd.github+json" },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const tag = String(data.tag_name || "").replace(/^v/i, "").trim();
+          if (tag) {
+            info = {
+              version: tag,
+              url: data.html_url || `https://github.com/${repo}/releases/latest`,
+            };
+            await chrome.storage.local.set({ ghUpdateCache: info, ghUpdateCheckedAt: now });
+          }
+        }
+      }
+      if (!info?.version || !isNewerVersion(info.version, current)) return;
+      if (stored.dismissedUpdateVersion === info.version) return;
+      if (document.getElementById("l4d2c-page-update-banner")) return;
+
+      const banner = document.createElement("div");
+      banner.id = "l4d2c-page-update-banner";
+      banner.style.cssText =
+        "position:fixed;top:14px;right:14px;z-index:2147483640;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;background:rgba(17,19,24,0.92);backdrop-filter:blur(10px);border:1px solid rgba(168,199,250,0.45);color:#e1e2e8;font-family:inherit;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,0.45);";
+
+      const text = document.createElement("span");
+      text.textContent = `Nueva actualización disponible: v${info.version} (tienes v${current})`;
+
+      const link = document.createElement("a");
+      link.href = info.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "Descargar";
+      link.style.cssText =
+        "padding:4px 10px;border-radius:8px;background:#a8c7fa;color:#062e6f;font-weight:700;text-decoration:none;font-size:12px;";
+
+      const close = document.createElement("button");
+      close.type = "button";
+      close.textContent = "✕";
+      close.title = "Ocultar";
+      close.style.cssText =
+        "background:transparent;border:none;color:#9aa0a6;cursor:pointer;font-size:14px;padding:0 2px;";
+      close.addEventListener("click", async () => {
+        banner.remove();
+        await chrome.storage.local.set({ dismissedUpdateVersion: info.version });
+      });
+
+      banner.append(text, link, close);
+      document.body?.appendChild(banner);
+    } catch {
+      // Ignore update banner errors
+    }
   }
 
   if (document.readyState === "loading") {

@@ -3482,3 +3482,10 @@ html body .l4d2c-settings { bottom: 160px !important; max-height: calc(100vh - 1
 @media (prefers-reduced-motion: reduce) {
   .l4d2c-menu-toggle span, html body .l4d2c-tool-dock, html body .l4d2c-video-picker { transition: none !important; }
 }
+
+/* Panel de la partida: centrado y con espacio propio, por encima de los paneles flotantes */
+html body .l4d2c-match-space.l4d2c-match-space:not(#_):not(#__):not(#___) {
+  position: fixed !important; left: 50% !important; top: 70px !important; right: auto !important; bottom: auto !important;
+  transform: translateX(-50%) !important; width: min(760px, 96vw) !important; height: auto !important;
+  max-height: calc(100vh - 140px) !important; overflow-y: auto !important; margin: 0 !important; z-index: 9500 !important;
+}

@@ -22,12 +22,9 @@
         </div>
       </header>
 
-      <div class="card clickable" id="update-banner" style="display:none;border:2px solid var(--accent);background:rgba(168,199,250,0.12);padding:14px 16px;margin-bottom:14px;">
-        <div class="card-info">
-          <div class="setting-label" id="update-banner-text" style="font-size:14px;color:var(--accent);">¡Nueva actualización disponible!</div>
-          <div class="setting-desc" id="update-banner-notes" style="font-size:12px;">Haz clic aquí para descargar la última versión en GitHub</div>
-        </div>
-        <span class="badge-pill" style="padding:6px 12px;font-size:12px;">Descargar</span>
+      <div id="update-banner" style="display:none;margin:0 0 10px;padding:9px 11px;border-radius:10px;background:rgba(168,199,250,0.14);border:1px solid rgba(168,199,250,0.4);font-size:12px;align-items:center;justify-content:space-between;gap:8px;">
+        <span id="update-banner-text">Nueva versión disponible</span>
+        <a id="update-banner-link" href="https://github.com/MateoelproXD2020/L4D2-Enhanced-Custom/releases/latest" target="_blank" rel="noopener noreferrer" style="padding:4px 9px;border-radius:7px;background:#a8c7fa;color:#062e6f;font-weight:700;text-decoration:none;white-space:nowrap;">Actualizar</a>
       </div>
 
       <div class="section-header" data-i18n="info">Información</div>
@@ -380,5 +377,6 @@
       </div>
     </div>
     <script src="popup.js"></script>
-  </body>
+    <script src="../shared/i18n.js"></script>
+</body>
 </html>
