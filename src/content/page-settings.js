@@ -51,6 +51,22 @@
     for (const child of bar?.children || []) child.style.zoom = layout.barSize ? `${layout.barSize}%` : "";
   }
 
+  // Panel de partida de la web: los paneles flotantes no deben taparlo
+  function yieldToMatch() {
+    const close = [...document.querySelectorAll("button, a")].find(
+      (b) => /^\s*close panel\s*$/i.test(b.textContent) && b.getClientRects().length,
+    );
+    document.body.classList.toggle("l4d2c-match-open", Boolean(close));
+    for (const id of Object.keys(SECTIONS)) {
+      const el = find(id);
+      if (!el) continue;
+      const floating = el.classList.contains("l4d2c-floating");
+      // Si la partida se dibuja dentro de un panel, ese se queda y pasa al frente
+      el.classList.toggle("l4d2c-under-match", Boolean(close) && floating && !el.contains(close));
+      el.classList.toggle("l4d2c-has-match", Boolean(close) && floating && el.contains(close));
+    }
+  }
+
   function apply() {
     applyBar();
     // Quita marcas de elementos que ya no son el panel (la web los redibuja)
@@ -113,9 +129,9 @@
     el?.classList.toggle("l4d2c-locked", on && Boolean(pos.locked));
     if (TITLES[id] && el) fitChat(el, on, id);
     if (!on) {
-      const chat = id === "chat" && el?.querySelector("#globalchat");
-      chat?.style.removeProperty("height");
-      chat?.style.removeProperty("flex");
+      const chat = id === "chat" ? el?.querySelector("#globalchat") : null;
+      chat?.style?.removeProperty("height");
+      chat?.style?.removeProperty("flex");
       handles[id]?.remove();
       removeGrips(id);
       return;
@@ -145,7 +161,6 @@
     el.style.setProperty("--float-w", `${w}px`);
     el.style.setProperty("--float-h", h ? `${h}px` : "auto");
     if (mini) return removeGrips(id);
-    if (id === "chat") sizeChat(el, h);
     resizers(id, el, on);
   }
 
@@ -179,19 +194,6 @@
         else if (sib !== el && id === "chat" && sib.matches("button")) sib.classList.add("l4d2c-send");
       }
     }
-  }
-
-  function sizeChat(box, h) {
-    const chat = box.querySelector("#globalchat");
-    if (!chat) return;
-    // Espacio que ocupa lo que va debajo (campo para escribir)
-    let below = 0;
-    for (let el = chat; el !== box; el = el.parentElement) {
-      for (let next = el.nextElementSibling; next; next = next.nextElementSibling) below += next.offsetHeight;
-    }
-    const top = chat.getBoundingClientRect().top - box.getBoundingClientRect().top;
-    chat.style.setProperty("height", `${Math.max(180, h - top - below - 12)}px`, "important");
-    chat.style.setProperty("flex", "0 0 auto", "important");
   }
 
   // Oculta bordes y líneas que quedan al soltar o quitar un panel
@@ -392,6 +394,7 @@
     Object.keys(SECTIONS).forEach(tint);
     hideEmpty();
     renderDock();
+    yieldToMatch();
     // Segunda pasada: ocultar huecos puede haber movido los contenedores
     Object.keys(SECTIONS).forEach(place);
   };

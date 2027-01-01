@@ -211,6 +211,7 @@ async function checkGitHubUpdate() {
 chrome.runtime.onInstalled.addListener(async (details) => {
   await ensureDefaultSettings();
   await syncAlarmWithStorage();
+  await checkGitHubUpdate();
   if (details?.reason === "update") {
     try {
       const ver = chrome.runtime.getManifest().version;

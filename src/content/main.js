@@ -234,7 +234,9 @@
   }
 
   function getEffectiveLogoUrl() {
-    return brandConfig.customLogoUrl || chrome.runtime.getURL("icons/shotgun-logo.png");
+    if (brandConfig.customLogoUrl) return brandConfig.customLogoUrl;
+    if (!chrome.runtime?.id) return "";
+    return chrome.runtime.getURL("icons/shotgun-logo.png");
   }
 
   function applyBrandToDom() {

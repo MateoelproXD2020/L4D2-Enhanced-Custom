@@ -16,6 +16,41 @@
   const isBlank = (el) =>
     !el.textContent.trim() && !el.matches("img,input,textarea,button") && !el.querySelector("img,input,textarea,button,svg");
 
+  // Mide cuánto tapan el título (arriba) y la caja de escribir (abajo) a la lista,
+  // y recorta/acolcha la lista para que ningún mensaje quede por debajo de ellos.
+  function guardOverlays(chat) {
+    const lr = list.getBoundingClientRect();
+    if (!lr.height) return 0;
+    let top = 0, bottom = 0;
+
+    let card = chat;
+    for (let i = 0; i < 3 && card.parentElement; i++) card = card.parentElement;
+    const title = [...card.querySelectorAll("*")].find(
+      (el) => !el.children.length && el.textContent.trim().toLowerCase() === "global chat"
+    );
+    if (title) {
+      const tr = title.getBoundingClientRect();
+      const over = tr.bottom + 6 - lr.top;
+      if (over > 0 && tr.top < lr.bottom) top = Math.ceil(over);
+    }
+
+    const field = document.getElementById("chatfield");
+    if (field) {
+      const fr = (field.parentElement || field).getBoundingClientRect();
+      const over = lr.bottom - fr.top;
+      if (over > 0 && fr.bottom > lr.top) bottom = Math.ceil(over);
+    }
+
+    if (top || bottom) {
+      list.style.setProperty("clip-path", `inset(${top}px 0 ${bottom}px 0)`);
+      list.style.setProperty("padding-bottom", `${bottom + 6}px`, "important");
+    } else {
+      list.style.removeProperty("clip-path");
+      list.style.removeProperty("padding-bottom");
+    }
+    return bottom ? bottom + 6 : 0;
+  }
+
   function apply() {
     const chat = document.querySelector("#globalchat");
     if (!chat) return;
@@ -48,25 +83,15 @@
       if (!next.textContent.trim()) next.classList.add("l4d2c-gap");
     }
     last.style.setProperty("margin-bottom", "0", "important");
+    const reserved = guardOverlays(chat);
     if (!stick) return;
 
-    // Estira la lista hasta la caja de escribir (o el borde del chat)
-    const input = chat.querySelector("input, textarea");
-    const limit = input && !list.contains(input)
-      ? input.getBoundingClientRect().top - 14
-      : chat.getBoundingClientRect().bottom;
-    const free = limit - list.getBoundingClientRect().bottom;
-    if (free > 4) {
-      const height = `${list.offsetHeight + free}px`;
-      list.style.setProperty("height", height, "important");
-      list.style.setProperty("flex", "0 0 auto", "important");
-    }
     // Baja la lista y cualquier contenedor con scroll propio
     for (let el = list; el && el !== chat.parentElement; el = el.parentElement) {
       el.scrollTop = el.scrollHeight;
     }
-    // Si queda relleno dentro de la lista, deja el último mensaje abajo del todo
-    const extra = list.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom - 4;
+    // Si queda relleno dentro de la lista, deja el último mensaje justo sobre la caja de escribir
+    const extra = list.getBoundingClientRect().bottom - reserved - last.getBoundingClientRect().bottom - 4;
     if (extra > 0) list.scrollTop -= extra;
   }
 

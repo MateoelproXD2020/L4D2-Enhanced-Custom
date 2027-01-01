@@ -8,6 +8,8 @@
     return m ? m[1] : "";
   }
 
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
   function formatDate(ts) {
     if (!ts) return "";
     const ms = Number(ts) > 1e12 ? Number(ts) : Number(ts) * 1000;
@@ -92,9 +94,9 @@
 
     card.innerHTML = `
       <div class="l4d2c-prof-head">
-        <h3>Tu historial con ${targetName}</h3>
+        <h3>Tu historial con ${esc(targetName)}</h3>
         <div style="display:flex;gap:8px;align-items:center;">
-          <button type="button" class="l4d2c-prof-nick-btn" id="l4d2c-prof-nick-btn">${currentNick ? `Apodo: ${currentNick}` : "Poner apodo"}</button>
+          <button type="button" class="l4d2c-prof-nick-btn" id="l4d2c-prof-nick-btn">${currentNick ? `Apodo: ${esc(currentNick)}` : "Poner apodo"}</button>
           <button type="button" class="l4d2c-prof-nick-btn" id="l4d2c-prof-mystats-btn">Ver mis estadísticas</button>
         </div>
       </div>
@@ -117,7 +119,7 @@
                       const hasMmr = typeof r.mmrWon === "number" && Math.abs(r.mmrWon) <= 150;
                       const mmrText = hasMmr ? `${r.mmrWon > 0 ? "+" : ""}${r.mmrWon} MMR` : "";
                       const mmrColor = hasMmr ? (r.mmrWon >= 0 ? "#4ade80" : "#f87171") : "";
-                      return `<div class="l4d2c-prof-row-wrap"><div class="l4d2c-prof-row"><span><span class="dot ${r.won ? "win" : "loss"}"></span> ${r.won ? "Ganada" : "Perdida"} · ${r.map}</span><span class="muted">${r.together ? "Juntos" : "En contra"}${mmrText ? ` · <strong style="color:${mmrColor}">${mmrText}</strong>` : ""} · ${r.date}</span></div>${r.id ? `<div class="l4d2c-prof-gid">ID: ${r.id}</div>` : ""}</div>`;
+                      return `<div class="l4d2c-prof-row-wrap"><div class="l4d2c-prof-row"><span><span class="dot ${r.won ? "win" : "loss"}"></span> ${r.won ? "Ganada" : "Perdida"} · ${esc(r.map)}</span><span class="muted">${r.together ? "Juntos" : "En contra"}${mmrText ? ` · <strong style="color:${mmrColor}">${mmrText}</strong>` : ""} · ${esc(r.date)}</span></div>${r.id ? `<div class="l4d2c-prof-gid">ID: ${esc(r.id)}</div>` : ""}</div>`;
                     })
                     .join("")
                 : `<span class="l4d2c-prof-sub">Sin partidas registradas aún</span>`

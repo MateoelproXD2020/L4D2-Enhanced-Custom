@@ -26,10 +26,17 @@
     if (!table) return;
 
     if (!document.getElementById("l4d2c-bm-filters")) {
+      const isMutes = path.startsWith("/mutes");
       const bar = document.createElement("div");
       bar.id = "l4d2c-bm-filters";
       bar.className = "l4d2c-bm-filters";
-      bar.innerHTML = `
+      bar.innerHTML = isMutes
+        ? `
+        <button type="button" class="l4d2c-bm-chip is-active" data-bm-f="all">Todos</button>
+        <button type="button" class="l4d2c-bm-chip" data-bm-f="comp">Competitive</button>
+        <button type="button" class="l4d2c-bm-chip" data-bm-f="casual">Casual</button>
+      `
+        : `
         <button type="button" class="l4d2c-bm-chip is-active" data-bm-f="all">Todos</button>
         <button type="button" class="l4d2c-bm-chip" data-bm-f="comp">Competitive</button>
         <button type="button" class="l4d2c-bm-chip" data-bm-f="casual">Casual</button>
@@ -43,19 +50,33 @@
         btn.addEventListener("click", () => {
           const mode = btn.getAttribute("data-bm-f");
           bar.querySelectorAll("[data-bm-f]").forEach((b) => b.classList.toggle("is-active", b === btn));
-          table.querySelectorAll("tr").forEach((tr, idx) => {
-            if (idx === 0 || tr.querySelector("th")) return;
-            const txt = (tr.textContent || "").toLowerCase();
-            const show =
-              mode === "all" ||
-              (mode === "comp" && txt.includes("competitive")) ||
-              (mode === "casual" && txt.includes("casual")) ||
-              (mode === "cheats" && /cheat|hack|aimbot|wallhack|esp|script/.test(txt)) ||
-              (mode === "smurf" && /smurf|duplicate|multi/.test(txt)) ||
-              (mode === "leave" && /leav|afk|inact|quitting/.test(txt)) ||
-              (mode === "toxic" && /toxic|grief|harass|teamkill|troll|mute/.test(txt));
-            tr.style.display = show ? "" : "none";
-          });
+
+          if (mode === "cheats" || mode === "toxic") {
+            const hideAutoBtn = Array.from(document.querySelectorAll("button")).find((b) =>
+              /hide automatic bans/i.test(b.textContent || "")
+            );
+            if (hideAutoBtn) hideAutoBtn.click();
+          }
+
+          const applyFilter = () => {
+            table.querySelectorAll("tr").forEach((tr, idx) => {
+              if (idx === 0 || tr.querySelector("th")) return;
+              const txt = (tr.textContent || "").toLowerCase();
+              const show =
+                mode === "all" ||
+                (mode === "comp" && txt.includes("competitive")) ||
+                (mode === "casual" && txt.includes("casual")) ||
+                (mode === "cheats" && /cheat|hack|aim|wall|esp|script|bhop|macro|vac|third/.test(txt)) ||
+                (mode === "smurf" && /smurf|duplicate|multi/.test(txt)) ||
+                (mode === "leave" && /leav|afk|inact|quitting|pause/.test(txt)) ||
+                (mode === "toxic" && /toxic|grief|harass|teamkill|friendly|troll|rush|mute|insult/.test(txt));
+              tr.style.display = show ? "" : "none";
+            });
+          };
+          applyFilter();
+          if (mode === "cheats" || mode === "toxic") {
+            setTimeout(applyFilter, 600);
+          }
         });
       });
     }

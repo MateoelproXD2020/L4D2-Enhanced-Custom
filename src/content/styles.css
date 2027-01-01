@@ -3189,3 +3189,20 @@ body.l4d2-custom-theme table tr {
 .l4d2c-bm-reason.is-red { background: rgba(239, 68, 68, 0.18); color: #f87171; }
 .l4d2c-bm-reason.is-purple { background: rgba(168, 85, 247, 0.18); color: #c084fc; }
 .l4d2c-bm-reason.is-neutral { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; }
+
+/* Con el panel de partida abierto */
+html body .l4d2c-under-match.l4d2c-under-match:not(#_):not(#__),
+html body.l4d2c-match-open .l4d2c-drag-handle,
+html body.l4d2c-match-open [class*="l4d2c-grip"],
+html body.l4d2c-match-open [class*="l4d2c-resize"] { visibility: hidden !important; }
+html body .l4d2c-has-match.l4d2c-has-match:not(#_):not(#__) { z-index: 9500 !important; }
+html body.l4d2c-match-open .l4d2c-dock { visibility: hidden !important; }
+
+/* Chat flotante: los mensajes solo ocupan el hueco sobre la caja de escribir */
+html body .l4d2c-float-chat div:has(> #globalchat):not(#_):not(#__):not(#___) {
+  position: relative !important; flex: 1 1 0 !important; min-height: 0 !important; overflow: hidden !important;
+}
+html body .l4d2c-float-chat #globalchat:not(#_):not(#__):not(#___) {
+  position: absolute !important; inset: 0 !important; height: auto !important; max-height: none !important;
+}
+html body .l4d2c-float-chat div:has(> #chatfield):not(#_):not(#__):not(#___) { flex: 0 0 auto !important; }
