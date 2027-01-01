@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "L4D2Center Enhanced Custom",
-  "version": "3.7.0",
+  "version": "3.8.0",
   "description": "Tema completo, Cola en vivo, Match History desde L4D2Center, AutoReady, Lista Avoid y utilidades para L4D2Center.",
   "icons": {
     "16": "icons/icon16.png",
@@ -49,6 +49,8 @@
         "src/content/personal-panel.js",
         "src/content/queue-monitor.js",
         "src/content/match-history.js",
+        "src/content/profile-history.js",
+        "src/content/bans-mutes.js",
         "src/content/main.js",
         "src/content/gif-avatar.js",
         "src/content/panel-blur.js",
