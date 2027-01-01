@@ -36,26 +36,6 @@
         <span class="badge-pill" id="ext-id-copied" data-i18n="copy">Copiar</span>
       </div>
 
-      <div class="card column-card">
-        <div class="row-between">
-          <span class="sub-label" data-i18n="extIconLabel">Icono de la extensión (pestaña / barra)</span>
-          <span class="status-tag" id="ext-icon-status"></span>
-        </div>
-        <select id="ext-icon-choice">
-          <option value="default">Por defecto (L4D2Center)</option>
-          <option value="shotgun">Escopeta (shotgun)</option>
-        </select>
-        <div class="path-group mt-6">
-          <input type="text" id="ext-icon-url" placeholder="O URL de imagen cuadrada (PNG/JPG)..." />
-          <input type="file" id="ext-icon-file" accept="image/png,image/jpeg,image/webp" hidden />
-          <button type="button" class="btn-small" id="btn-upload-ext-icon" title="Subir icono">📁</button>
-        </div>
-        <div class="btn-row mt-6">
-          <button type="button" class="btn-small btn-primary" id="btn-apply-ext-icon">Aplicar</button>
-          <button type="button" class="btn-small" id="btn-reset-ext-icon">Restablecer</button>
-        </div>
-      </div>
-
       <div class="section-header" data-i18n="features">Funciones</div>
       <div class="stack">
         <label class="card switch-row">
@@ -223,6 +203,7 @@
           <input type="file" id="brand-banner-file" accept="image/*,video/mp4,video/webm,video/ogg" hidden />
           <button type="button" class="btn-small" id="btn-upload-banner" title="Subir imagen o video">🖼️</button>
         </div>
+        <div class="note-text">Los videos se cargan desde la página principal con los botones 🎬 Banner y 🌌 Wallpaper. Así se guardan como archivos y no como Base64.</div>
 
         <div class="brand-text-grid">
           <input type="text" id="brand-title" placeholder="L4D2 CENTER" maxlength="32" />
@@ -248,6 +229,7 @@
           <input type="file" id="brand-wallpaper-file" accept="image/*,video/mp4,video/webm,video/ogg" hidden />
           <button type="button" class="btn-small" id="btn-upload-wallpaper" title="Subir wallpaper">🌌</button>
         </div>
+        <div class="note-text">Para videos grandes, súbelos desde los controles de video de L4D2Center. Las imágenes sí se pueden subir desde aquí.</div>
 
         <div class="row-between mt-6">
           <span class="sub-label" data-i18n="wallpaperOpacityLabel">Opacidad de paneles (Wallpaper)</span>
@@ -377,6 +359,5 @@
       </div>
     </div>
     <script src="popup.js"></script>
-    <script src="../shared/i18n.js"></script>
-</body>
+  </body>
 </html>

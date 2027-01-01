@@ -605,15 +605,8 @@
 
     // Observe postgameresultspanel for local MMR delta capture
     let timer = null;
-    const obs = new MutationObserver((records) => {
-      const relevant = records.some((record) => {
-        const target = record.target?.nodeType === 1 ? record.target : record.target?.parentElement;
-        if (target?.closest?.("postgameresultspanel, ingamerenderpanel")) return true;
-        return Array.from(record.addedNodes || []).some((node) =>
-          node.nodeType === 1 && (node.matches?.("postgameresultspanel, ingamerenderpanel") || node.querySelector?.("postgameresultspanel, ingamerenderpanel"))
-        );
-      });
-      if (!relevant || timer) return;
+    const obs = new MutationObserver(() => {
+      if (timer) return;
       timer = setTimeout(() => {
         timer = null;
         const postPanel =

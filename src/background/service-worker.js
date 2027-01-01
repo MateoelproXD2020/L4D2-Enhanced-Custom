@@ -225,53 +225,15 @@ async function checkGitHubUpdate() {
   }
 }
 
-async function urlToImageDataBG(url) {
-  const res = await fetch(url);
-  const blob = await res.blob();
-  const bmp = await createImageBitmap(blob);
-  const imageData = {};
-  for (const size of [16, 32, 48]) {
-    const canvas = new OffscreenCanvas(size, size);
-    const ctx = canvas.getContext("2d");
-    ctx.drawImage(bmp, 0, 0, size, size);
-    imageData[size] = ctx.getImageData(0, 0, size, size);
-  }
-  bmp.close?.();
-  return imageData;
-}
-
-async function restoreExtensionIcon() {
-  try {
-    const { extIconChoice = "default", extIconDataUrl = "" } = await chrome.storage.local.get([
-      "extIconChoice",
-      "extIconDataUrl",
-    ]);
-    if (extIconChoice === "shotgun") {
-      const imageData = await urlToImageDataBG(chrome.runtime.getURL("icons/shotgun-logo.png"));
-      await chrome.action.setIcon({ imageData });
-    } else if (extIconChoice === "custom" && extIconDataUrl) {
-      const imageData = await urlToImageDataBG(extIconDataUrl);
-      await chrome.action.setIcon({ imageData });
-    } else {
-      const imageData = await urlToImageDataBG(chrome.runtime.getURL("icons/icon128.png"));
-      await chrome.action.setIcon({ imageData });
-    }
-  } catch (err) {
-    console.warn("L4D2 Custom [BG]: no se pudo restaurar el icono:", err);
-  }
-}
-
 chrome.runtime.onInstalled.addListener(async () => {
   await ensureDefaultSettings();
   await syncAlarmWithStorage();
-  await restoreExtensionIcon();
   await checkGitHubUpdate();
 });
 
 chrome.runtime.onStartup.addListener(async () => {
   await ensureDefaultSettings();
   await syncAlarmWithStorage();
-  await restoreExtensionIcon();
   await checkGitHubUpdate();
 });
 
@@ -284,9 +246,6 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
 chrome.storage.onChanged.addListener(async (changes, namespace) => {
   if (namespace === "local" && changes.autoReady) {
     await setAutoReadyAlarm(Boolean(changes.autoReady.newValue));
-  }
-  if (namespace === "local" && (changes.extIconChoice || changes.extIconDataUrl)) {
-    await restoreExtensionIcon();
   }
 });
 

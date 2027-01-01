@@ -346,12 +346,8 @@
 
     if (document.body && !subObserver) {
       let timer = null;
-      subObserver = new MutationObserver((records) => {
-        const relevant = records.some((record) => {
-          const target = record.target?.nodeType === 1 ? record.target : record.target?.parentElement;
-          return !target?.closest?.("#globalchat");
-        });
-        if (!relevant || timer) return;
+      subObserver = new MutationObserver(() => {
+        if (timer) return;
         timer = setTimeout(() => {
           timer = null;
           if (enabled) updateSubscriptionUI();

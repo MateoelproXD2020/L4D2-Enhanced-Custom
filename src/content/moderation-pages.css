@@ -1,0 +1,258 @@
+/* Bans / Mutes: row-card layout. Base colors inherit the active L4D2Center theme. */
+:root {
+  --l4d2-mod-page: var(--l4d2-bg-color, #111318);
+  --l4d2-mod-surface: var(--l4d2-top-color, #1d2024);
+  --l4d2-mod-surface-hover: color-mix(in srgb, var(--l4d2-top-color, #1d2024) 88%, var(--l4d2-text-color, #e1e2e8) 12%);
+  --l4d2-mod-input: color-mix(in srgb, var(--l4d2-top-color, #1d2024) 72%, var(--l4d2-bg-color, #111318) 28%);
+  --l4d2-mod-border: var(--l4d2-border-color, #373b43);
+  --l4d2-mod-text: var(--l4d2-text-color, #e1e2e8);
+  --l4d2-mod-muted: color-mix(in srgb, var(--l4d2-text-color, #e1e2e8) 68%, transparent);
+  --l4d2-mod-heading: var(--l4d2-accent2, var(--l4d2-accent1, #a8c7fa));
+  --l4d2-mod-accent: var(--l4d2-accent1, #a8c7fa);
+  --l4d2-mod-id: var(--l4d2-accent2, var(--l4d2-accent1, #a8c7fa));
+  --l4d2-mod-header: var(--l4d2-top-color, #1d2024);
+
+  /* Semantic colors deliberately do not inherit the selected theme. */
+  --l4d2-mod-status-pauses: #50d58e;
+  --l4d2-mod-status-no-entry: #f3ad43;
+  --l4d2-mod-status-inactive: #4bb8e6;
+  --l4d2-mod-status-time: #ed808d;
+}
+
+html.l4d2c-moderation-page,
+body.l4d2c-moderation-page {
+  min-height: 100%;
+  background: var(--l4d2-mod-page) !important;
+  color: var(--l4d2-mod-text) !important;
+}
+
+body.l4d2c-moderation-page :is(.main, main, .wrapper, .container, .content) {
+  color: var(--l4d2-mod-text) !important;
+}
+
+body.l4d2c-moderation-page :is(h1, h2, h3, h4, h5, th) {
+  color: var(--l4d2-mod-heading) !important;
+}
+
+body.l4d2c-moderation-page :is(.banned, .muted, .mute, .ban-entry, .ban-row, .mute-entry, .mute-row, .table-responsive, .table-wrap, .table-container) {
+  color: var(--l4d2-mod-text) !important;
+}
+
+/* Fallback for non-table moderation cards. */
+body.l4d2c-moderation-page .l4d2c-mod-card {
+  box-sizing: border-box !important;
+  margin: 8px 0 !important;
+  padding: 13px 16px !important;
+  background: var(--l4d2-mod-surface) !important;
+  border: 1px solid var(--l4d2-mod-border) !important;
+  border-left: 4px solid var(--l4d2-mod-accent) !important;
+  border-radius: 12px !important;
+  color: var(--l4d2-mod-text) !important;
+  transition: background .16s ease, border-color .16s ease !important;
+}
+
+body.l4d2c-moderation-page .l4d2c-mod-card:hover {
+  background: var(--l4d2-mod-surface-hover) !important;
+}
+
+body.l4d2c-moderation-page .l4d2c-mod-card.l4d2c-mod-row-warning { border-left-color: var(--l4d2-mod-status-no-entry) !important; }
+body.l4d2c-moderation-page .l4d2c-mod-card.l4d2c-mod-row-success { border-left-color: var(--l4d2-mod-status-pauses) !important; }
+body.l4d2c-moderation-page .l4d2c-mod-card.l4d2c-mod-row-danger { border-left-color: var(--l4d2-mod-status-time) !important; }
+body.l4d2c-moderation-page .l4d2c-mod-card.l4d2c-mod-row-inactive { border-left-color: var(--l4d2-mod-status-inactive) !important; }
+
+body.l4d2c-moderation-page .l4d2c-mod-table-wrap {
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow-x: auto !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+body.l4d2c-moderation-page table.l4d2c-mod-table {
+  width: 100% !important;
+  min-width: 760px !important;
+  border: 0 !important;
+  border-collapse: separate !important;
+  border-spacing: 0 8px !important;
+  background: transparent !important;
+  color: var(--l4d2-mod-text) !important;
+}
+
+body.l4d2c-moderation-page table.l4d2c-mod-table thead,
+body.l4d2c-moderation-page table.l4d2c-mod-table .l4d2c-mod-head-row {
+  background: transparent !important;
+}
+
+body.l4d2c-moderation-page table.l4d2c-mod-table th {
+  padding: 8px 14px 9px !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--l4d2-mod-heading) !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+  text-align: left !important;
+}
+
+body.l4d2c-moderation-page table.l4d2c-mod-table tbody tr,
+body.l4d2c-moderation-page table.l4d2c-mod-table tr.l4d2c-mod-row {
+  background: transparent !important;
+  color: var(--l4d2-mod-text) !important;
+  transition: filter .15s ease !important;
+}
+
+body.l4d2c-moderation-page table.l4d2c-mod-table tbody tr:hover td {
+  background: var(--l4d2-mod-surface-hover) !important;
+}
+
+body.l4d2c-moderation-page table.l4d2c-mod-table td {
+  padding: 13px 14px !important;
+  vertical-align: middle !important;
+  border-top: 1px solid var(--l4d2-mod-border) !important;
+  border-bottom: 1px solid var(--l4d2-mod-border) !important;
+  background: var(--l4d2-mod-surface) !important;
+  color: var(--l4d2-mod-text) !important;
+  line-height: 1.4 !important;
+}
+
+body.l4d2c-moderation-page table.l4d2c-mod-table td:first-child {
+  min-width: 120px !important;
+  border-left: 4px solid var(--l4d2-mod-accent) !important;
+  border-radius: 12px 0 0 12px !important;
+  font-weight: 750 !important;
+}
+
+body.l4d2c-moderation-page table.l4d2c-mod-table td:last-child {
+  border-right: 1px solid var(--l4d2-mod-border) !important;
+  border-radius: 0 12px 12px 0 !important;
+}
+
+body.l4d2c-moderation-page table.l4d2c-mod-table tr.l4d2c-mod-row-warning td:first-child {
+  border-left-color: var(--l4d2-mod-status-no-entry) !important;
+}
+body.l4d2c-moderation-page table.l4d2c-mod-table tr.l4d2c-mod-row-success td:first-child {
+  border-left-color: var(--l4d2-mod-status-pauses) !important;
+}
+body.l4d2c-moderation-page table.l4d2c-mod-table tr.l4d2c-mod-row-danger td:first-child {
+  border-left-color: var(--l4d2-mod-status-time) !important;
+}
+body.l4d2c-moderation-page table.l4d2c-mod-table tr.l4d2c-mod-row-inactive td:first-child {
+  border-left-color: var(--l4d2-mod-status-inactive) !important;
+}
+
+body.l4d2c-moderation-page table.l4d2c-mod-table .l4d2c-mod-id-cell {
+  color: var(--l4d2-mod-id) !important;
+  font-weight: 750 !important;
+  font-variant-numeric: tabular-nums !important;
+  white-space: nowrap !important;
+}
+
+body.l4d2c-moderation-page table.l4d2c-mod-table .l4d2c-mod-date-cell {
+  color: var(--l4d2-mod-status-time) !important;
+  font-weight: 700 !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+body.l4d2c-moderation-page table.l4d2c-mod-table .l4d2c-mod-description-cell {
+  min-width: 220px !important;
+  max-width: 520px !important;
+  white-space: normal !important;
+}
+
+body.l4d2c-moderation-page .l4d2c-mod-summary {
+  display: inline-block !important;
+  margin: 3px 6px 3px 0 !important;
+  padding: 7px 11px !important;
+  border: 1px solid var(--l4d2-mod-border) !important;
+  border-radius: 9px !important;
+  background: var(--l4d2-mod-surface) !important;
+  color: var(--l4d2-mod-muted) !important;
+  line-height: 1.5 !important;
+}
+
+body.l4d2c-moderation-page .l4d2c-mod-page-count {
+  display: inline-block !important;
+  margin: 10px 0 !important;
+  padding: 6px 10px !important;
+  border: 1px solid var(--l4d2-mod-border) !important;
+  border-radius: 9px !important;
+  background: var(--l4d2-mod-surface) !important;
+  color: var(--l4d2-mod-muted) !important;
+  font-weight: 600 !important;
+}
+
+body.l4d2c-moderation-page :is(input.l4d2c-mod-control, select.l4d2c-mod-control, textarea) {
+  min-height: 38px !important;
+  box-sizing: border-box !important;
+  padding: 8px 14px !important;
+  border: 1px solid var(--l4d2-mod-border) !important;
+  border-radius: 999px !important;
+  outline: none !important;
+  background: var(--l4d2-mod-input) !important;
+  color: var(--l4d2-mod-text) !important;
+  box-shadow: none !important;
+}
+
+body.l4d2c-moderation-page :is(input.l4d2c-mod-control, select.l4d2c-mod-control, textarea):focus {
+  border-color: var(--l4d2-mod-accent) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--l4d2-mod-accent) 18%, transparent) !important;
+}
+
+body.l4d2c-moderation-page :is(button.l4d2c-mod-button, a.btn, input.l4d2c-mod-button) {
+  min-height: 36px !important;
+  padding: 7px 17px !important;
+  border: 1px solid var(--l4d2-mod-accent) !important;
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--l4d2-mod-accent) 10%, transparent) !important;
+  color: var(--l4d2-mod-text) !important;
+  font-size: 12.5px !important;
+  font-weight: 650 !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+  transition: background .16s ease, border-color .16s ease !important;
+}
+
+body.l4d2c-moderation-page :is(button.l4d2c-mod-button, a.btn, input.l4d2c-mod-button):hover {
+  background: color-mix(in srgb, var(--l4d2-mod-accent) 18%, transparent) !important;
+}
+
+body.l4d2c-moderation-page :is(a, .steamid, .steam-id) {
+  color: var(--l4d2-mod-heading);
+}
+
+body.l4d2c-moderation-page .pagination :is(a, button),
+body.l4d2c-moderation-page :is(.pagination, .page-link) {
+  border-radius: 999px !important;
+}
+
+body.l4d2c-moderation-page .l4d2c-settings {
+  background: var(--l4d2-mod-surface) !important;
+  color: var(--l4d2-mod-text) !important;
+  border-color: var(--l4d2-mod-accent) !important;
+}
+
+body.l4d2c-moderation-page .l4d2c-settings h4 {
+  color: var(--l4d2-mod-heading) !important;
+}
+
+body.l4d2c-moderation-page .l4d2c-settings-note {
+  color: var(--l4d2-mod-muted) !important;
+  font-size: 11px !important;
+  line-height: 1.5 !important;
+}
+
+/* Larger variant remains available from Ajustes. */
+body.l4d2c-moderation-page[data-l4d2-mod-style="cards"] table.l4d2c-mod-table td {
+  padding: 16px 16px !important;
+}
+body.l4d2c-moderation-page[data-l4d2-mod-style="cards"] .l4d2c-mod-card {
+  padding: 16px 18px !important;
+  border-radius: 14px !important;
+}
+
+@media (max-width: 760px) {
+  body.l4d2c-moderation-page table.l4d2c-mod-table { min-width: 720px !important; }
+  body.l4d2c-moderation-page table.l4d2c-mod-table td { padding: 11px 10px !important; }
+}

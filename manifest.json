@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "L4D2Center-Custom",
-  "version": "4.0.3",
-  "description": "Tema completo, Cola en vivo, Chat sin barra, cola dinámica, paneles que no se pierden al recargar y utilidades para L4D2Center.",
+  "version": "4.0.4",
+  "description": "Tema completo, Cola en vivo, Match History, AutoReady, utilidades y páginas Bans/Mutes adaptadas al tema y video de fondo optimizado.",
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
@@ -55,9 +55,20 @@
         "src/content/player-info.js",
         "src/content/page-settings.js",
         "src/content/chat-tools.js",
-        "src/content/chat-bottom.js",
-        "src/content/gear-menu.js",
-        "src/shared/i18n.js"
+        "src/content/chat-bottom.js"
+      ],
+      "run_at": "document_end"
+    },
+    {
+      "matches": [
+        "https://l4d2center.com/bans*",
+        "https://l4d2center.com/mutes*"
+      ],
+      "css": [
+        "src/content/moderation-pages.css"
+      ],
+      "js": [
+        "src/content/moderation-pages.js"
       ],
       "run_at": "document_end"
     }

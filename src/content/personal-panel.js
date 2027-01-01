@@ -429,12 +429,8 @@
     await ensureMounted();
 
     let debounceTimer = null;
-    const observer = new MutationObserver((records) => {
-      const relevant = records.some((record) => {
-        const target = record.target?.nodeType === 1 ? record.target : record.target?.parentElement;
-        return !target?.closest?.("#globalchat");
-      });
-      if (!relevant || debounceTimer) return;
+    const observer = new MutationObserver(() => {
+      if (debounceTimer) return;
       debounceTimer = setTimeout(() => {
         debounceTimer = null;
         ensureMounted();

@@ -157,6 +157,10 @@ function t(key) {
   return I18N[state.popupLang]?.[key] || I18N.es[key] || key;
 }
 
+function isStoredVideoRef(value) {
+  return typeof value === "string" && value.startsWith("l4d2c-media://");
+}
+
 function applyTranslations() {
   document.querySelectorAll("[data-i18n]").forEach((el) => {
     const key = el.getAttribute("data-i18n");
@@ -445,38 +449,19 @@ function bindEvents() {
   const soundFile = document.getElementById("brand-ready-sound-file");
 
   if (logoInput) logoInput.value = state.customLogoUrl || "";
-  const isStoredVideo = (value) => typeof value === "string" && (value.startsWith("data:video/") || value.startsWith("l4d2c-indexeddb:"));
-  const setMediaField = (input, value) => {
-    if (!input) return;
-    if (isStoredVideo(value)) {
-      input.value = "";
-      input.dataset.localVideoSaved = "1";
-      input.placeholder = "Video guardado (pega una URL para sustituirlo)";
-    } else {
-      input.value = value || "";
-      delete input.dataset.localVideoSaved;
-    }
-  };
-  setMediaField(bannerInput, state.customBannerUrl);
-  chrome.storage.onChanged.addListener((changes, areaName) => {
-    if (areaName !== "local") return;
-    if (changes.customBannerUrl?.newValue?.startsWith?.("l4d2c-indexeddb:")) {
-      state.customBannerUrl = changes.customBannerUrl.newValue;
-      setMediaField(bannerInput, state.customBannerUrl);
-    }
-    if (changes.customWallpaperUrl?.newValue?.startsWith?.("l4d2c-indexeddb:")) {
-      state.customWallpaperUrl = changes.customWallpaperUrl.newValue;
-      setMediaField(wallpaperInput, state.customWallpaperUrl);
-    }
-  });
+  if (bannerInput) {
+    bannerInput.value = isStoredVideoRef(state.customBannerUrl) ? "" : (state.customBannerUrl || "");
+    if (isStoredVideoRef(state.customBannerUrl)) bannerInput.placeholder = "Video guardado localmente · cambia desde L4D2Center";
+  }
   if (titleInput) titleInput.value = state.customBannerTitle || "L4D2 CENTER";
   if (badgeInput) badgeInput.value = state.customBannerBadge ?? "COMPETITIVE HUB";
   if (headerTagInput) headerTagInput.value = state.customHeaderTag ?? "CUSTOM";
   if (welcomeDescInput) welcomeDescInput.value = state.customWelcomeDesc || "";
   if (fontSelect) fontSelect.value = state.customFont || "";
-  setMediaField(wallpaperInput, state.customWallpaperUrl);
-  bannerInput?.addEventListener("input", () => delete bannerInput.dataset.localVideoSaved);
-  wallpaperInput?.addEventListener("input", () => delete wallpaperInput.dataset.localVideoSaved);
+  if (wallpaperInput) {
+    wallpaperInput.value = isStoredVideoRef(state.customWallpaperUrl) ? "" : (state.customWallpaperUrl || "");
+    if (isStoredVideoRef(state.customWallpaperUrl)) wallpaperInput.placeholder = "Video guardado localmente · cambia desde L4D2Center";
+  }
   if (opacityInput) opacityInput.value = String(state.wallpaperOpacity || 62);
   if (opacityValEl) opacityValEl.textContent = `${state.wallpaperOpacity || 62}%`;
   if (soundInput) soundInput.value = state.customReadySoundUrl || "";
@@ -495,7 +480,7 @@ function bindEvents() {
     const file = soundFile.files?.[0];
     if (!file) return;
     if (file.size > 1.5 * 1024 * 1024) {
-      flashStatus("brand-status", "Max 1.5MB");
+      showStatus("brand-status", "Max 1.5MB");
       soundFile.value = "";
       return;
     }
@@ -509,9 +494,9 @@ function bindEvents() {
       if (soundInput) soundInput.value = dataUrl;
       state.customReadySoundUrl = dataUrl;
       await chrome.storage.local.set({ customReadySoundUrl: dataUrl });
-      flashStatus("brand-status", t("brandSaved"));
+      showStatus("brand-status", t("brandSaved"));
     } catch {
-      flashStatus("brand-status", "Error");
+      showStatus("brand-status", "Error");
     }
     soundFile.value = "";
   });
@@ -551,9 +536,9 @@ function bindEvents() {
       if (logoInput) logoInput.value = dataUrl;
       state.customLogoUrl = dataUrl;
       await chrome.storage.local.set({ customLogoUrl: dataUrl });
-      flashStatus("brand-status", t("brandSaved"));
+      showStatus("brand-status", t("brandSaved"));
     } catch {
-      flashStatus("brand-status", "Error");
+      showStatus("brand-status", "Error");
     }
     logoFile.value = "";
   });
@@ -562,37 +547,18 @@ function bindEvents() {
     const file = bannerFile.files?.[0];
     if (!file) return;
     try {
-      let dataUrl = "";
-      if (file.type.startsWith("video/")) {
-        if (file.size > 48 * 1024 * 1024) {
-          flashStatus("brand-status", "Máximo 48 MB. Comprime el video o pega una URL MP4/WEBM directa.");
-          bannerFile.value = "";
-          return;
-        }
-        dataUrl = await new Promise((resolve, reject) => {
-          const r = new FileReader();
-          r.onload = () => resolve(String(r.result || ""));
-          r.onerror = () => reject(new Error("Read failed"));
-          r.readAsDataURL(file);
-        });
-      } else {
-        dataUrl = await readResizedImage(file, 960, 480, false);
+      if (file.type.startsWith("video/") || /\.(mp4|webm|ogg)$/i.test(file.name)) {
+        showStatus("brand-status", "Para video usa 🎬 Banner en la página L4D2Center; se guarda sin Base64.", true);
+        bannerFile.value = "";
+        return;
       }
-      if (file.type.startsWith("video/")) {
-        if (bannerInput) {
-          bannerInput.value = "";
-          bannerInput.dataset.localVideoSaved = "1";
-          bannerInput.placeholder = "Video guardado (pega una URL para sustituirlo)";
-        }
-      } else if (bannerInput) {
-        bannerInput.value = dataUrl;
-        delete bannerInput.dataset.localVideoSaved;
-      }
+      const dataUrl = await readResizedImage(file, 960, 480, false);
+      if (bannerInput) bannerInput.value = dataUrl;
       state.customBannerUrl = dataUrl;
       await chrome.storage.local.set({ customBannerUrl: dataUrl });
-      flashStatus("brand-status", t("brandSaved"));
+      showStatus("brand-status", t("brandSaved"));
     } catch {
-      flashStatus("brand-status", "Error");
+      showStatus("brand-status", "No se pudo cargar la imagen", true);
     }
     bannerFile.value = "";
   });
@@ -601,52 +567,35 @@ function bindEvents() {
     const file = wallpaperFile.files?.[0];
     if (!file) return;
     try {
-      let dataUrl = "";
-      if (file.type.startsWith("video/")) {
-        if (file.size > 48 * 1024 * 1024) {
-          flashStatus("brand-status", "Máximo 48 MB aquí. Para videos grandes usa 🎬 Video de fondo en la página.");
-          wallpaperFile.value = "";
-          return;
-        }
-        dataUrl = await new Promise((resolve, reject) => {
-          const r = new FileReader();
-          r.onload = () => resolve(String(r.result || ""));
-          r.onerror = () => reject(new Error("Read failed"));
-          r.readAsDataURL(file);
-        });
-      } else {
-        dataUrl = await readResizedImage(file, 1600, 900, false);
+      if (file.type.startsWith("video/") || /\.(mp4|webm|ogg)$/i.test(file.name)) {
+        showStatus("brand-status", "Para video usa 🌌 Wallpaper en la página L4D2Center; se guarda sin Base64.", true);
+        wallpaperFile.value = "";
+        return;
       }
-      if (file.type.startsWith("video/")) {
-        if (wallpaperInput) {
-          wallpaperInput.value = "";
-          wallpaperInput.dataset.localVideoSaved = "1";
-          wallpaperInput.placeholder = "Video guardado (pega una URL para sustituirlo)";
-        }
-      } else if (wallpaperInput) {
-        wallpaperInput.value = dataUrl;
-        delete wallpaperInput.dataset.localVideoSaved;
-      }
+      const dataUrl = await readResizedImage(file, 1600, 900, false);
+      if (wallpaperInput) wallpaperInput.value = dataUrl;
       state.customWallpaperUrl = dataUrl;
       await chrome.storage.local.set({ customWallpaperUrl: dataUrl });
-      flashStatus("brand-status", t("brandSaved"));
+      showStatus("brand-status", t("brandSaved"));
     } catch {
-      flashStatus("brand-status", "Error");
+      showStatus("brand-status", "No se pudo cargar la imagen", true);
     }
     wallpaperFile.value = "";
   });
 
   document.getElementById("btn-save-brand")?.addEventListener("click", async () => {
     state.customLogoUrl = (logoInput?.value || "").trim();
-    const bannerFieldValue = (bannerInput?.value || "").trim();
-    state.customBannerUrl = bannerFieldValue || (bannerInput?.dataset.localVideoSaved === "1" ? state.customBannerUrl : "");
+    const bannerValue = (bannerInput?.value || "").trim();
+    if (bannerValue) state.customBannerUrl = bannerValue;
+    else if (!isStoredVideoRef(state.customBannerUrl)) state.customBannerUrl = "";
     state.customBannerTitle = (titleInput?.value || "L4D2 CENTER").trim() || "L4D2 CENTER";
     state.customBannerBadge = (badgeInput?.value || "").trim();
     state.customHeaderTag = (headerTagInput?.value || "").trim();
     state.customWelcomeDesc = (welcomeDescInput?.value || "").trim();
     state.customFont = fontSelect?.value || "";
-    const wallpaperFieldValue = (wallpaperInput?.value || "").trim();
-    state.customWallpaperUrl = wallpaperFieldValue || (wallpaperInput?.dataset.localVideoSaved === "1" ? state.customWallpaperUrl : "");
+    const wallpaperValue = (wallpaperInput?.value || "").trim();
+    if (wallpaperValue) state.customWallpaperUrl = wallpaperValue;
+    else if (!isStoredVideoRef(state.customWallpaperUrl)) state.customWallpaperUrl = "";
     state.customReadySoundUrl = (soundInput?.value || "").trim();
     state.customAlertSoundUrl = (alertSoundInput?.value || "").trim();
     state.wallpaperPlaylist = (playlistInput?.value || "")
@@ -666,7 +615,7 @@ function bindEvents() {
       customAlertSoundUrl: state.customAlertSoundUrl,
       wallpaperPlaylist: state.wallpaperPlaylist,
     });
-    flashStatus("brand-status", t("brandSaved"));
+    showStatus("brand-status", t("brandSaved"));
   });
 
   document.getElementById("btn-reset-brand")?.addEventListener("click", async () => {
@@ -677,11 +626,11 @@ function bindEvents() {
     state.customHeaderTag = "CUSTOM";
     state.customWallpaperUrl = "";
     if (logoInput) logoInput.value = "";
-    if (bannerInput) { bannerInput.value = ""; delete bannerInput.dataset.localVideoSaved; bannerInput.placeholder = "URL de imagen/video (.mp4) o sube..."; }
+    if (bannerInput) { bannerInput.value = ""; bannerInput.placeholder = "URL de imagen/video (.mp4) o sube..."; }
     if (titleInput) titleInput.value = state.customBannerTitle;
     if (badgeInput) badgeInput.value = state.customBannerBadge;
     if (headerTagInput) headerTagInput.value = state.customHeaderTag;
-    if (wallpaperInput) { wallpaperInput.value = ""; delete wallpaperInput.dataset.localVideoSaved; wallpaperInput.placeholder = "URL de imagen/video (.mp4) o sube..."; }
+    if (wallpaperInput) { wallpaperInput.value = ""; wallpaperInput.placeholder = "URL de imagen/video (.mp4) o sube..."; }
     await chrome.storage.local.set({
       customLogoUrl: "",
       customBannerUrl: "",
@@ -690,14 +639,14 @@ function bindEvents() {
       customHeaderTag: state.customHeaderTag,
       customWallpaperUrl: "",
     });
-    flashStatus("brand-status", t("brandReset"));
+    showStatus("brand-status", t("brandReset"));
   });
 
   // Quick player lookup
   document.getElementById("btn-quick-profile")?.addEventListener("click", () => {
     const sid = (document.getElementById("quick-lookup-sid")?.value || "").trim();
     if (!/^7656119\d{10}$/.test(sid)) {
-      flashStatus("avoid-status", "SteamID inválido");
+      showStatus("avoid-status", "SteamID inválido");
       return;
     }
     chrome.tabs.create({ url: `https://l4d2center.com/profile/?steam_id=${encodeURIComponent(sid)}` });
@@ -716,7 +665,7 @@ function bindEvents() {
       2
     );
     await navigator.clipboard.writeText(json).catch(() => {});
-    flashStatus("avoid-status", "Copiado");
+    showStatus("avoid-status", "Copiado");
   });
 
   const importListsBox = document.getElementById("import-lists-box");
@@ -745,9 +694,9 @@ function bindEvents() {
       await chrome.storage.local.set(updates);
       renderAvoidList();
       if (importListsBox) importListsBox.style.display = "none";
-      flashStatus("avoid-status", "Importado");
+      showStatus("avoid-status", "Importado");
     } catch {
-      flashStatus("avoid-status", "JSON inválido");
+      showStatus("avoid-status", "JSON inválido");
     }
   });
 
@@ -1084,132 +1033,5 @@ document.addEventListener("DOMContentLoaded", () => {
     } catch {
       status.textContent = "No se pudo importar ese tema";
     }
-  });
-});
-
-// Icono de la extensión (toolbar / pestaña)
-document.addEventListener("DOMContentLoaded", async () => {
-  const choiceEl = document.getElementById("ext-icon-choice");
-  const urlEl = document.getElementById("ext-icon-url");
-  const fileEl = document.getElementById("ext-icon-file");
-  const statusEl = document.getElementById("ext-icon-status");
-  const logoImg = document.querySelector(".header .logo");
-
-  const DEFAULT_PATHS = {
-    16: "icons/icon16.png",
-    48: "icons/icon48.png",
-    128: "icons/icon128.png",
-  };
-  const SHOTGUN_PATH = "icons/shotgun-logo.png";
-
-  async function urlToImageData(url) {
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    await new Promise((resolve, reject) => {
-      img.onload = resolve;
-      img.onerror = reject;
-      img.src = url;
-    });
-    const imageData = {};
-    for (const size of [16, 32, 48]) {
-      const canvas = document.createElement("canvas");
-      canvas.width = size;
-      canvas.height = size;
-      const ctx = canvas.getContext("2d");
-      ctx.drawImage(img, 0, 0, size, size);
-      imageData[size] = ctx.getImageData(0, 0, size, size);
-    }
-    return imageData;
-  }
-
-  async function applyIcon(choice, dataUrl) {
-    try {
-      if (choice === "default" || (!choice && !dataUrl)) {
-        const defUrl = chrome.runtime.getURL("icons/icon128.png");
-        const imageData = await urlToImageData(defUrl);
-        await chrome.action.setIcon({ imageData });
-        if (logoImg) logoImg.src = chrome.runtime.getURL("icons/icon48.png");
-        await chrome.storage.local.set({ extIconChoice: "default", extIconDataUrl: "" });
-        if (statusEl) statusEl.textContent = "Por defecto";
-        return;
-      }
-      if (choice === "shotgun") {
-        const sgUrl = chrome.runtime.getURL(SHOTGUN_PATH);
-        const imageData = await urlToImageData(sgUrl);
-        await chrome.action.setIcon({ imageData });
-        if (logoImg) logoImg.src = sgUrl;
-        await chrome.storage.local.set({ extIconChoice: "shotgun", extIconDataUrl: "" });
-        if (statusEl) statusEl.textContent = "Escopeta";
-        return;
-      }
-      if (dataUrl) {
-        const imageData = await urlToImageData(dataUrl);
-        await chrome.action.setIcon({ imageData });
-        if (logoImg) logoImg.src = dataUrl;
-        await chrome.storage.local.set({ extIconChoice: "custom", extIconDataUrl: dataUrl });
-        if (statusEl) statusEl.textContent = "Personalizado";
-        return;
-      }
-    } catch (err) {
-      console.warn("No se pudo cambiar el icono:", err);
-      if (statusEl) statusEl.textContent = "Error al aplicar";
-    }
-  }
-
-  // Restaurar al abrir el popup
-  const saved = await chrome.storage.local.get(["extIconChoice", "extIconDataUrl"]);
-  const choice = saved.extIconChoice || "default";
-  if (choiceEl) choiceEl.value = choice === "custom" ? "default" : choice;
-  if (urlEl && saved.extIconDataUrl && saved.extIconDataUrl.startsWith("http")) {
-    urlEl.value = saved.extIconDataUrl;
-  }
-  if (choice === "shotgun") {
-    if (logoImg) logoImg.src = chrome.runtime.getURL(SHOTGUN_PATH);
-    if (statusEl) statusEl.textContent = "Escopeta";
-  } else if (choice === "custom" && saved.extIconDataUrl) {
-    if (logoImg) logoImg.src = saved.extIconDataUrl;
-    if (statusEl) statusEl.textContent = "Personalizado";
-  }
-
-  document.getElementById("btn-upload-ext-icon")?.addEventListener("click", () => fileEl?.click());
-  fileEl?.addEventListener("change", () => {
-    const file = fileEl.files?.[0];
-    fileEl.value = "";
-    if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
-      if (statusEl) statusEl.textContent = "Máx. 2 MB";
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (urlEl) urlEl.value = "";
-      applyIcon("custom", reader.result);
-    };
-    reader.readAsDataURL(file);
-  });
-
-  document.getElementById("btn-apply-ext-icon")?.addEventListener("click", async () => {
-    const choice = choiceEl?.value || "default";
-    const url = (urlEl?.value || "").trim();
-    if (url && (url.startsWith("http") || url.startsWith("data:"))) {
-      // Cargar URL como dataURL para setIcon
-      try {
-        const res = await fetch(url);
-        const blob = await res.blob();
-        const reader = new FileReader();
-        reader.onload = () => applyIcon("custom", reader.result);
-        reader.readAsDataURL(blob);
-      } catch {
-        if (statusEl) statusEl.textContent = "No se pudo cargar la URL";
-      }
-      return;
-    }
-    applyIcon(choice);
-  });
-
-  document.getElementById("btn-reset-ext-icon")?.addEventListener("click", () => {
-    if (choiceEl) choiceEl.value = "default";
-    if (urlEl) urlEl.value = "";
-    applyIcon("default");
   });
 });
